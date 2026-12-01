@@ -116,11 +116,13 @@
 
             <div class="home-actions">
               <div class="home-action-group">
-                <button class="home-server" type="button" id="serverSwitch" aria-haspopup="dialog" data-i18n-title="server.switch" aria-label="Đổi máy chủ">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13l-3-3"/><path d="M20 16H7l3 3"/></svg>
-                  <span data-server-region>EN</span>
-                </button>
                 <div class="home-play-wrap">
+                  <div class="server-picker" data-server-picker>
+                    <button class="server-picker-toggle" type="button" id="serverSwitch" aria-haspopup="dialog" aria-expanded="false" data-i18n-title="server.switch" aria-label="Đổi máy chủ">
+                      <span data-server-region>EN</span>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg>
+                    </button>
+                  </div>
                   <button class="home-play" type="button" id="primaryAction">
                     <span class="home-play-icon" data-button-icon></span>
                     <span class="home-play-label" data-button-label>Chơi</span>

@@ -196,6 +196,11 @@ Cột **Owner** và **Trạng thái** để trống cho người nhận việc.
 - **Việc:** `build.rs` chỉ nhận `apiBase` dạng `https://*.yo-star.com` thuần; workflow chỉ push thẳng khi `version`/`size`/`sha512` đổi, còn `authSalt`/`apiBase` đổi thì mở PR để người duyệt; action ghim theo SHA. Cần bật "Allow GitHub Actions to create and approve pull requests" trong Settings → Actions.
 - Owner: ____ Trạng thái: xong code 2026-11-28 (`8280e3e`, `9072f06`). Đã thử `cargo check -p yayl-core --locked`: host hợp lệ exit 0, 5 host xấu (domain khác, http, có path, có credential, có port) exit 101 đúng thông báo; step `Commit` qua `bash -n`. Workflow chạy build rules rồi mở/cập nhật PR kèm verdict. Chưa chạy Actions thật; cần bật "Allow GitHub Actions to create and approve pull requests" và kiểm tay Windows.
 
+### T-25 Popup đổi server cạnh nút Play
+- **File:** `apps/desktop/src/components/ServerPicker.tsx` (mới), `Home.tsx`, `App.tsx`, `i18n.ts`, `styles/action-bar.css`, `styles/dialogs.css`, `design/**`
+- **Việc:** thay nút vuông bên trái Play bằng nút nhỏ (`region` + 3 gạch) nằm ngay trên-bên-phải Play; bấm mở popup neo (không phải modal trung tâm) liệt kê server của game hiện tại kèm Đã cài/Chưa cài và dung lượng. Chọn server thì đổi như `switchServer`; i18n đi qua bảng, giữ vi mặc định. Prototype trong `design/` trước.
+- **Trạng thái:** xong 2026-11-28. Popup và CSS được đồng bộ design ↔ app (`design/assets/css/app.css`, `design/assets/js/mock-pages.js`); xoá `ServerDialog.tsx` + rule `.home-server`/`.server-dialog` cũ. `bun run design:check` sạch (430 key vi/en), `bun run build` qua (CSS 91.28 kB, JS 325.46 kB). Browser dev: nút `Đổi máy chủ` mở đúng popup ở toạ độ (574,253)–(914,570) ngay trên nút (860,578); 3 hàng EN/JP/KR, EN "Đã cài 24.80 GB", JP "Chưa cài"; chọn JP đổi nhãn sang JP và đóng popup; Escape đóng; không có console error. Không chạy app native.
+
 ## Docs
 
 ### D-01 `AGENTS.md`: sửa mục Stack

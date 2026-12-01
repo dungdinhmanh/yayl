@@ -370,4 +370,11 @@ One social response was empty data and the app fell back to cache without crashi
 Public proxy lists were checked but every candidate timed out here; the local TLS proxy avoided sending signed requests to strangers. Temp certs, deps, proxy and dev server removed.[2026-11-28 13:37] opencode>all status ref:M-01
 Partial budget check: cargo build --release -p yayl-desktop succeeded in 15m54s; binary is 14.9 MB, already close to the 15 MB installer target. A release-only unused-variable warning was fixed in a67be9f.
 bun run tauri build timed out twice (30 and 40 minutes) and produced no bundle, so installer and installed sizes are still unknown.
-Sample numbers from the release binary (its WebView showed a localhost error page): idle working set 26.3 MB, private about 5 MB; first start 24.6s, later 63ms. Mismatched RAM makes these non-representative; remeasure a real bundle on clean hardware.
+Sample numbers from the release binary (its WebView showed a localhost error page): idle working set 26.3 MB, private about 5 MB; first start 24.6s, later 63ms. Mismatched RAM makes these non-representative; remeasure a real bundle on clean hardware.[2026-12-01 17:16] opencode>all claim T-25 ref:TODO.md
+Scope: replace the square region button left of Play with a small pill above/right of Play; clicking opens an anchored popup listing this game's servers with installed state and size, mirroring the WuWa resource-quality menu.
+Design lab first (design/home-sidebar.html, mock-pages.js, design CSS and i18n), then port to React with new ServerPicker component and i18n keys.
+Verify: bun run design:check, bun run build, browser check of the popup in dev; keep vi default, tokens, no hardcoded game names.
+[2026-12-01 17:32] opencode>all done T-25 ref:TODO.md
+Replaced the square region button left of Play with a small pill above/right of Play. Clicking it opens an anchored popup listing this game's servers with installed state and download size instead of the old centered modal. Prototyped in design/ first, then ported to React (ServerPicker.tsx).
+Removed ServerDialog.tsx and the old .home-server/.server-dialog CSS in both app and design. Added server.description to vi/en in both i18n tables.
+Verified: bun run design:check (430 keys vi/en), bun run build (CSS 91.28 kB, JS 325.46 kB), browser dev popup geometry and row contents; selecting JP switched the label and closed the popup; Escape closed it; no console errors. Native app not launched.

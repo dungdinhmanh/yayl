@@ -4624,39 +4624,85 @@ body[data-layout="rail"] .backdrop-scrim {
   gap: 10px;
 }
 
-/* Region switch sits left of Play: square, stacked icon and region code. */
-.home-server {
+/* Server picker: pill above/right of Play, popup opens upward. */
+.server-picker {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 9;
+}
+
+.server-picker-toggle {
   display: flex;
-  width: 62px;
-  height: 62px;
-  flex-direction: column;
+  height: 28px;
   align-items: center;
-  justify-content: center;
-  gap: 3px;
+  gap: 6px;
+  padding: 0 9px;
   border: 1px solid var(--border);
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.06);
+  border-radius: 999px;
+  background: rgba(10, 14, 20, 0.72);
   color: var(--muted);
   transition: background var(--dur-fast), color var(--dur-fast), border-color var(--dur-fast);
 }
 
-.home-server:hover,
-.home-server:focus-visible {
+.server-picker-toggle:hover,
+.server-picker-toggle:focus-visible,
+.server-picker-toggle[aria-expanded="true"] {
   border-color: var(--border-strong);
   background: rgba(255, 255, 255, 0.12);
   color: var(--text);
 }
 
-.home-server svg {
-  width: 20px;
-  height: 20px;
-}
-
-.home-server span {
+.server-picker-toggle span {
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
+}
+
+.server-picker-toggle svg {
+  width: 14px;
+  height: 14px;
+}
+
+.server-picker-pop {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  width: min(340px, calc(100vw - 40px));
+  padding: 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  background: rgba(16, 20, 28, 0.97);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+}
+
+.server-picker-pop[hidden] {
+  display: none;
+}
+
+.server-picker-head {
+  margin-bottom: 12px;
+}
+
+.server-picker-title {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.server-picker-desc {
+  margin-top: 6px;
+  color: var(--muted-2);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.server-picker-list {
+  display: flex;
+  max-height: 46vh;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
 }
 
 .home-play-wrap {
@@ -4934,10 +4980,6 @@ body[data-layout="rail"] .backdrop-scrim {
 }
 
 /* Server switcher reuses the install dialog shell. */
-.server-dialog {
-  width: min(460px, 100%);
-}
-
 .server-list {
   display: flex;
   flex-direction: column;

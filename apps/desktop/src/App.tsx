@@ -17,7 +17,6 @@ import Home from "./pages/Home";
 import DevBar from "./components/DevBar";
 import ConfirmDialog from "./components/ConfirmDialog";
 import InstallDialog from "./components/InstallDialog";
-import ServerDialog from "./components/ServerDialog";
 import SocialLinks from "./components/SocialLinks";
 import {
   backgroundCacheBytes,
@@ -223,7 +222,6 @@ export default function App() {
   const [errors, setErrors] = useState<Partial<Record<string, string>>>({});
   const [lang, setLang] = useState<Lang>(queryLang);
   const [installOpen, setInstallOpen] = useState(false);
-  const [serverOpen, setServerOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [view, setView] = useState<View>("home");
   const [settings, setSettings] = useState<Settings>(defaultSettings);
@@ -605,7 +603,6 @@ export default function App() {
     setActiveServers((current) => ({ ...current, [target.gameId]: id }));
     setServerId(id);
     setGameId(target.gameId);
-    setServerOpen(false);
   };
 
   const locate = () => {
@@ -928,7 +925,8 @@ export default function App() {
                   onRepair={() => check(true)}
                   onRetry={retry}
                   onSettings={() => setView("settings")}
-                  onSwitchServer={() => setServerOpen(true)}
+                  states={states}
+                  onSelectServer={switchServer}
                 />
               )}
             </div>
@@ -955,17 +953,6 @@ export default function App() {
           t={t}
           onClose={() => setInstallOpen(false)}
           onConfirm={(path) => void confirmInstall(path)}
-        />
-      )}
-
-      {serverOpen && (
-        <ServerDialog
-          gameId={gameId}
-          currentId={serverId}
-          states={states}
-          t={t}
-          onSelect={switchServer}
-          onClose={() => setServerOpen(false)}
         />
       )}
 

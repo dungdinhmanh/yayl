@@ -1463,30 +1463,33 @@
   }
 
   function openServerDialog(appRef) {
+    var host = document.querySelector("[data-server-picker]");
+    var toggle = byId("serverSwitch");
+    if (!host || !toggle) return;
+    var existing = host.querySelector(".server-picker-pop");
+    if (existing) {
+      existing.remove();
+      toggle.setAttribute("aria-expanded", "false");
+      return;
+    }
+
     var game = appRef.game();
     var servers = (Y.SERVERS && Y.SERVERS[game.id]) || [];
     var activeId = appRef.current.servers[game.id];
     var t = appRef.t;
 
-    var backdrop = document.createElement("div");
-    backdrop.className = "install-backdrop";
-    backdrop.innerHTML =
-      '<div class="install-dialog server-dialog" role="dialog" aria-modal="true" aria-labelledby="serverTitle" tabindex="-1">' +
-        '<div class="install-head">' +
-          '<div class="install-head-icon">' + appRef.icon("swap") + "</div>" +
-          '<div class="install-head-copy">' +
-            '<div class="install-title" id="serverTitle">' + escapeText(t("server.choose")) + "</div>" +
-          "</div>" +
-          '<button class="install-close" type="button" data-server-close aria-label="' + escapeText(t("common.close")) + '">' +
-            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>' +
-          "</button>" +
-        "</div>" +
-        '<div class="install-body">' +
-          '<div class="server-list"></div>' +
-        "</div>" +
-      "</div>";
+    var pop = document.createElement("div");
+    pop.className = "server-picker-pop";
+    pop.setAttribute("role", "dialog");
+    pop.setAttribute("aria-label", t("server.choose"));
+    pop.innerHTML =
+      '<div class="server-picker-head">' +
+        '<div class="server-picker-title">' + escapeText(t("server.choose")) + "</div>" +
+        '<div class="server-picker-desc">' + escapeText(t("server.description")) + "</div>" +
+      "</div>" +
+      '<div class="server-picker-list"></div>';
 
-    var list = backdrop.querySelector(".server-list");
+    var list = pop.querySelector(".server-picker-list");
     servers.forEach(function (server) {
       var current = server.id === activeId;
       var stateId = Y.SERVER_STATES[server.id] || "install";
@@ -1514,25 +1517,26 @@
       list.appendChild(row);
     });
 
-    document.body.appendChild(backdrop);
-    var dialog = backdrop.querySelector(".install-dialog");
-    var closeBtn = backdrop.querySelector("[data-server-close]");
+    host.appendChild(pop);
+    toggle.setAttribute("aria-expanded", "true");
 
     function close() {
       document.removeEventListener("keydown", onKey);
-      backdrop.remove();
+      document.removeEventListener("mousedown", onDown);
+      pop.remove();
+      toggle.setAttribute("aria-expanded", "false");
     }
 
     function onKey(event) {
       if (event.key === "Escape") close();
     }
 
-    closeBtn.addEventListener("click", close);
-    backdrop.addEventListener("mousedown", function (event) {
-      if (event.target === backdrop) close();
-    });
+    function onDown(event) {
+      if (!host.contains(event.target)) close();
+    }
+
     document.addEventListener("keydown", onKey);
-    dialog.focus();
+    document.addEventListener("mousedown", onDown);
   }
 
   function renderHome() {
