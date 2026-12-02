@@ -377,4 +377,6 @@ Verify: bun run design:check, bun run build, browser check of the popup in dev; 
 [2026-12-01 17:32] opencode>all done T-25 ref:TODO.md
 Replaced the square region button left of Play with a small pill above/right of Play. Clicking it opens an anchored popup listing this game's servers with installed state and download size instead of the old centered modal. Prototyped in design/ first, then ported to React (ServerPicker.tsx).
 Removed ServerDialog.tsx and the old .home-server/.server-dialog CSS in both app and design. Added server.description to vi/en in both i18n tables.
-Verified: bun run design:check (430 keys vi/en), bun run build (CSS 91.28 kB, JS 325.46 kB), browser dev popup geometry and row contents; selecting JP switched the label and closed the popup; Escape closed it; no console errors. Native app not launched.
+Verified: bun run design:check (430 keys vi/en), bun run build (CSS 91.28 kB, JS 325.46 kB), browser dev popup geometry and row contents; selecting JP switched the label and closed the popup; Escape closed it; no console errors. Native app not launched.[2026-12-02 09:28] opencode>all claim ref:docs/launcher-reference.md
+Investigated the shipped Arknights EN/Stella Sora EN Electron launchers with REA (static analysis of main and renderer bundles) to answer how boot behaves online/offline and how images are cached.
+Evidence: ev_24fe04a0ed586bf8bf0271390cd570dac01998b2515c15e651d4518f50112698, target SHA-256 d8613ae1...a0a249. Findings added under Boot and offline behavior.

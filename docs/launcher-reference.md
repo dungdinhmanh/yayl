@@ -20,6 +20,68 @@ Useful files:
 - `SS_extracted/manifest.json` — real manifest sample.
 - `SS_extracted/test-crc64.js` — CRC-64 usage reference.
 
+## Boot and offline behavior
+
+Observed in the shipped renderer/main bundles on 2026-12-02 with REA
+(Evidence `ev_24fe04a0ed586bf8bf0271390cd570dac01998b2515c15e651d4518f50112698`,
+target SHA-256 `d8613ae1...a0a249`). Static reading only; no launcher was run.
+
+### Startup sequence
+
+1. Renderer reads the local launcher version and calls IPC `request-check-update`.
+   Main runs `electron-updater.autoUpdater.checkForUpdates()` against the
+   published feed. A failed check sets `returnValue = false` (treated as "no
+   update"), so an offline start continues.
+2. If an update is available, the renderer **skips the API calls entirely**: it
+   reads the first cached background from IndexedDB (`IDB.getALL()`) and shows
+   the update window. A missing/blank cache yields an empty background.
+3. Without an update, three independent calls run in parallel:
+   `requestClientInfo()` (`/api/launcher/base/config`),
+   `requestGameInfo()` (`/api/launcher/game/config`) and, once the
+   banner/news component mounts, `requestBannerAndNews()`
+   (`/api/launcher/operations/resource`). Social links use
+   `/api/launcher/social/media/resource`.
+4. Game state is resolved from local data: `handle-check-game` reads the local
+   install; a matching `download-task` in localStorage resumes the download;
+   otherwise it shows the control/menu view. A version below
+   `game_lowest_version` forces the update flow.
+
+### Background image cache
+
+- Database `launcher-db` v2, object store `image`, keyPath `hash`; only **one**
+  record is retained (`objectStore.clear()` before every `put`).
+- Key is the API field `launcher_background_img_crc64`; value is a
+  `data:<content-type>;base64,...` string produced by main IPC
+  `handle-request-http-image-base64` (axios stream -> Buffer -> base64;
+  errors return an empty string).
+- Order: read cached base64 by CRC64 first; only on miss request the URL over
+  HTTP and write it to IndexedDB. If `launcher_background_img` is absent, the
+  background is emptied without any request.
+- Offline: `requestClientInfo` failure empties the background, sets `wrong`
+  (a retry dialog) and hides the router view; no cached background is read in
+  that error branch. The cached image is used only on a successful config read
+  or on the update branch.
+
+### News, banners and social links
+
+- No persistent cache was found for these. The banner component renders
+  `<img src={operations_banner_list[].banner_img}>` directly from the API URL;
+  on request failure `catch {}` leaves the lists empty. Social links are also
+  fetched live on mount.
+- Consequently an offline start shows no news/banners/social entries. This is
+  the gap YAYL deliberately closes with its news/social JSON cache and the
+  `sanitized()` re-validation on cache reads (T-23).
+
+### Game files
+
+Manifest requests send `Cache-Control: no-cache` and append
+`?nocache=<Date.now()>` to the manifest URL. The previous manifest is read
+from the local install for diffing; if it is missing or unreadable the official
+code logs and falls back to an empty list (YAYL T-05 instead reports bad
+per-file `vc` entries as damaged so they can be repaired). Downloads retry on
+network failure with a bounded retry count before emitting
+`game-download-error-network-down`.
+
 ## API
 
 ### Hosts
