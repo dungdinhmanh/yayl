@@ -3,6 +3,7 @@
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::process::Command as StdCommand;
 use std::sync::Mutex;
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager, State};
@@ -454,7 +455,7 @@ pub async fn launch_game(app: AppHandle, game: String) -> Result<u32, CommandErr
         }
     }
 
-    let (mut child, started) = tokio::task::spawn_blocking(move || {
+    let (child, started) = tokio::task::spawn_blocking(move || {
         let damaged = yayl_core::process::damaged_files(&root).map_err(CommandError::from)?;
         if !damaged.is_empty() {
             return Err(CommandError::new(
@@ -472,11 +473,19 @@ pub async fn launch_game(app: AppHandle, game: String) -> Result<u32, CommandErr
     .map_err(|error| CommandError::new("unknown", error.to_string()))??;
 
     let pid = child.id();
+    let (session_id, child_handle) = app.state::<AppState>().begin_game(game.clone(), child);
 
     let handle = app.clone();
     let id = game.clone();
     std::thread::spawn(move || {
-        let _ = child.wait();
+        loop {
+            match crate::state::lock(&child_handle).try_wait() {
+                Ok(Some(_)) => break,
+                Ok(None) => std::thread::sleep(Duration::from_millis(500)),
+                Err(_) => break,
+            }
+        }
+        handle.state::<AppState>().finish_game(&id, session_id);
         let ended = now_unix();
         let seconds = ended.saturating_sub(started);
         let entry = record_session(&handle, &id, seconds, ended);
@@ -890,6 +899,73 @@ pub fn open_install_folder(app: AppHandle, game: String, path: String) -> Result
     app.opener()
         .open_path(folder.to_string_lossy().into_owned(), None::<&str>)
         .map_err(|error| CommandError::new("unknown", error.to_string()))
+}
+
+#[derive(Debug, Clone, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, export_to = "shortcut-view.ts")]
+pub struct ShortcutView {
+    pub created: bool,
+    pub path: String,
+}
+
+fn ps_value(value: &str) -> String {
+    value.replace('\'', "''")
+}
+
+/// Create a Desktop shortcut once; an existing one is reported, not replaced.
+#[tauri::command]
+pub fn create_shortcut(app: AppHandle, game: String) -> Result<ShortcutView, CommandError> {
+    let profile = profile(&game)?;
+    let desktop = app
+        .path()
+        .desktop_dir()
+        .map_err(|error| CommandError::new("io", error.to_string()))?;
+    let path = desktop.join(format!("YAYL {}.lnk", profile.install_dir));
+    if path.exists() {
+        return Ok(ShortcutView {
+            created: false,
+            path: path.to_string_lossy().into_owned(),
+        });
+    }
+    let exe =
+        std::env::current_exe().map_err(|error| CommandError::new("io", error.to_string()))?;
+    let work_dir = exe
+        .parent()
+        .ok_or_else(|| CommandError::new("io", "executable has no parent directory"))?;
+    let script = format!(
+        "$s=(New-Object -ComObject WScript.Shell).CreateShortcut('{0}'); $s.TargetPath='{1}'; $s.WorkingDirectory='{2}'; $s.IconLocation='{1},0'; $s.Save()",
+        ps_value(&path.to_string_lossy()),
+        ps_value(&exe.to_string_lossy()),
+        ps_value(&work_dir.to_string_lossy())
+    );
+    let output = StdCommand::new("powershell")
+        .args(["-NoProfile", "-Command", &script])
+        .output()
+        .map_err(|error| CommandError::new("io", error.to_string()))?;
+    if !output.status.success() {
+        return Err(CommandError::new(
+            "shortcut_failed",
+            String::from_utf8_lossy(&output.stderr).trim().to_owned(),
+        ));
+    }
+    Ok(ShortcutView {
+        created: true,
+        path: path.to_string_lossy().into_owned(),
+    })
+}
+
+/// Kill a running game session. Playtime is recorded by the launch waiter.
+#[tauri::command]
+pub fn force_quit_game(state: State<'_, AppState>, game: String) -> Result<bool, CommandError> {
+    if profile(&game).is_err() {
+        return Err(CommandError::new("unknown_game", "unknown game"));
+    }
+    if state.force_quit(&game) {
+        Ok(true)
+    } else {
+        Err(CommandError::new("game_not_running", "game is not running"))
+    }
 }
 
 #[tauri::command]

@@ -146,6 +146,8 @@ pub fn run() {
             commands::app_info,
             commands::playtime,
             commands::launch_game,
+            commands::force_quit_game,
+            commands::create_shortcut,
             commands::fetch_news,
             commands::fetch_social,
             commands::fetch_background,

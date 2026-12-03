@@ -11,6 +11,7 @@ import type { GameProfilesView } from "./generated/game-profiles";
 import type { GameVersionView } from "./generated/game-version";
 import type { IoStatsView } from "./generated/io-stats";
 import type { PlaytimeView } from "./generated/playtime";
+import type { ShortcutView } from "./generated/shortcut-view";
 import type { VerifyIssueView } from "./generated/verify-issue";
 import type { VerifyView } from "./generated/verify-view";
 
@@ -594,6 +595,16 @@ export async function launchGame(profileId: string): Promise<boolean> {
   if (!IS_TAURI) return false;
   await invoke("launch_game", { game: profileId });
   return true;
+}
+
+export async function forceQuitGame(profileId: string): Promise<boolean> {
+  if (!IS_TAURI) return false;
+  return invoke<boolean>("force_quit_game", { game: profileId });
+}
+
+export async function createShortcut(profileId: string): Promise<ShortcutView> {
+  if (!IS_TAURI) return { created: false, path: "" };
+  return invoke<ShortcutView>("create_shortcut", { game: profileId });
 }
 
 export async function onGameExit(

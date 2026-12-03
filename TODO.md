@@ -206,6 +206,11 @@ Cột **Owner** và **Trạng thái** để trống cho người nhận việc.
 - **Việc:** đổi icon 3 gạch thành 2 mũi tên ngược chiều; bỏ `<span class="server-region">` (ô vuông EN/JP/KR) trong các hàng popup, giữ tên server đầy đủ và nhãn region trên nút. Đồng bộ design lab.
 - **Trạng thái:** xong 2026-12-03. `bun run design:check` sạch (430 key vi/en), `bun run build` qua, `node --check` mock-pages.js sạch. Browser dev: popup mở, 3 hàng EN/JP/KR không còn ô vuông, icon swap; không có console error.
 
+### T-27 Menu cạnh nút Play: update/shortcut/force-quit
+- **File:** `apps/desktop/src-tauri/src/state.rs`, `commands.rs`, `lib.rs`, `src/lib/ipc.ts`, `src/pages/Home.tsx`, `src/App.tsx`, `src/i18n.ts`, `design/**`
+- **Việc:** thêm 3 mục vào menu cạnh Play: Check for updates (dùng `gameVersion`, có toast), Create desktop shortcut (Rust kiểm tra file tồn tại trên Desktop trước khi tạo .lnk, không đè), Force-quit game (chỉ bật khi state=running; track `Child` trong AppState để kill). Thêm key vi/en và prototype design lab.
+- **Trạng thái:** xong code 2026-12-04. Kiểm chứng: `bun run design:check` sạch (449 key vi/en), `node --check` mock-pages/mock-i18n sạch, `bun run build` qua, `cargo fmt --check` + `clippy -p yayl-desktop --all-targets -D warnings` sạch, `cargo test -p yayl-desktop` 28 pass, `cargo test -p yayl-core` 146 pass. Browser dev: menu hiện 2 mục mới, toast check-update và shortcut hiển thị đúng; force-quit bị ẩn/disabled ở trạng thái ready. **Chưa test thật** lệnh Rust tạo .lnk trên Desktop và kill process game.
+
 ## Docs
 
 ### D-01 `AGENTS.md`: sửa mục Stack

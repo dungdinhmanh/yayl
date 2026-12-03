@@ -23,6 +23,7 @@ import {
   backgroundIsVideo,
   backgroundSrc,
   cancelDownload,
+  createShortcut,
   defaultInstallRoot,
   defaultSettings,
   discardDownload,
@@ -31,6 +32,7 @@ import {
   fetchNews,
   fetchPlaytime,
   fetchSocial,
+  forceQuitGame,
   gameVersion,
   isTauri,
   launchGame,
@@ -238,6 +240,9 @@ export default function App() {
   const [versions, setVersions] = useState<Partial<Record<string, GameVersion>>>({});
   const [samples, setSamples] = useState<Partial<Record<GameId, MockGame>>>({});
   const [booted, setBooted] = useState(() => !isTauri());
+  const [notice, setNotice] = useState<{ title: string; text: string; error?: boolean } | null>(
+    null
+  );
 
   const state = states[serverId] ?? "install";
 
@@ -415,6 +420,12 @@ export default function App() {
       unlisten?.();
     };
   }, []);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(null), 4200);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
 
   // News is fetched per server profile and cached; the lab uses the Vite bridge.
   useEffect(() => {
@@ -603,6 +614,73 @@ export default function App() {
     setActiveServers((current) => ({ ...current, [target.gameId]: id }));
     setServerId(id);
     setGameId(target.gameId);
+  };
+
+  const checkUpdate = () => {
+    void gameVersion(serverId)
+      .then((info) => {
+        setVersions((current) => ({ ...current, [serverId]: info }));
+        if (info.updateAvailable) {
+          setNotice({
+            title: t("home.toast.update.available.title"),
+            text: t("home.toast.update.available.text", { version: info.latest ?? "" }),
+          });
+        } else {
+          setNotice({
+            title: t("home.toast.update.current.title"),
+            text: t("home.toast.update.current.text"),
+          });
+        }
+      })
+      .catch(() => {
+        setNotice({
+          title: t("home.toast.update.failed.title"),
+          text: t("home.toast.update.failed.text"),
+          error: true,
+        });
+      });
+  };
+
+  const addShortcut = () => {
+    void createShortcut(serverId)
+      .then((result) => {
+        setNotice(
+          result.created
+            ? {
+                title: t("home.toast.shortcut.created.title"),
+                text: t("home.toast.shortcut.created.text", { path: result.path }),
+              }
+            : {
+                title: t("home.toast.shortcut.exists.title"),
+                text: t("home.toast.shortcut.exists.text", { path: result.path }),
+              }
+        );
+      })
+      .catch(() => {
+        setNotice({
+          title: t("home.toast.shortcut.failed.title"),
+          text: t("home.toast.shortcut.failed.text"),
+          error: true,
+        });
+      });
+  };
+
+  const forceQuit = () => {
+    void forceQuitGame(serverId)
+      .then(() => {
+        setState("ready");
+        setNotice({
+          title: t("home.toast.forceQuit.title"),
+          text: t("home.toast.forceQuit.text"),
+        });
+      })
+      .catch(() => {
+        setNotice({
+          title: t("home.toast.forceQuit.failed.title"),
+          text: t("home.toast.forceQuit.failed.text"),
+          error: true,
+        });
+      });
   };
 
   const locate = () => {
@@ -927,6 +1005,9 @@ export default function App() {
                   onSettings={() => setView("settings")}
                   states={states}
                   onSelectServer={switchServer}
+                  onCheckUpdate={checkUpdate}
+                  onCreateShortcut={addShortcut}
+                  onForceQuit={forceQuit}
                 />
               )}
             </div>
@@ -967,6 +1048,20 @@ export default function App() {
           onConfirm={() => void discard()}
           onCancel={() => setCancelOpen(false)}
         />
+      )}
+
+      {notice && (
+        <div className="toast-stack" role="status" aria-live="polite">
+          <div className={"toast" + (notice.error ? " is-error" : "")}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+              <path d="m5 12 4.5 4.5L19 7" />
+            </svg>
+            <div>
+              <div className="toast-title">{notice.title}</div>
+              <div className="toast-text">{notice.text}</div>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

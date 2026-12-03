@@ -4,8 +4,9 @@
 //! Durable state stays in `<install root>/.yayl` and the app settings file.
 
 use std::collections::HashMap;
+use std::process::Child;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard};
 use yayl_core::downloader::CancelToken;
 
 struct ActiveDownload {
@@ -13,9 +14,15 @@ struct ActiveDownload {
     cancel: CancelToken,
 }
 
+struct ActiveGame {
+    id: u64,
+    child: Arc<Mutex<Child>>,
+}
+
 #[derive(Default)]
 pub struct AppState {
     downloads: Mutex<HashMap<String, ActiveDownload>>,
+    games: Mutex<HashMap<String, ActiveGame>>,
     sizes: Mutex<HashMap<String, u64>>,
     next_id: AtomicU64,
 }
@@ -53,6 +60,38 @@ impl AppState {
         }
     }
 
+    /// Register a launched game and return a shared handle plus its id. The
+    /// waiter keeps the Arc; force-quit locks the same child to kill it.
+    pub fn begin_game(&self, game: String, child: Child) -> (u64, Arc<Mutex<Child>>) {
+        let id = self.next_id.fetch_add(1, Ordering::Relaxed) + 1;
+        let handle = Arc::new(Mutex::new(child));
+        lock(&self.games).insert(
+            game,
+            ActiveGame {
+                id,
+                child: handle.clone(),
+            },
+        );
+        (id, handle)
+    }
+
+    /// Remove the game only if it is still the session registered by `begin_game`.
+    pub fn finish_game(&self, game: &str, id: u64) {
+        let mut games = lock(&self.games);
+        if games.get(game).is_some_and(|active| active.id == id) {
+            games.remove(game);
+        }
+    }
+
+    /// Terminate a running game. Returns false when no session is registered.
+    pub fn force_quit(&self, game: &str) -> bool {
+        let active = lock(&self.games).remove(game);
+        let Some(active) = active else {
+            return false;
+        };
+        lock(&active.child).kill().is_ok()
+    }
+
     pub fn cached_size(&self, game: &str) -> Option<u64> {
         lock(&self.sizes).get(game).copied()
     }
@@ -62,7 +101,7 @@ impl AppState {
     }
 }
 
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+pub(crate) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner())

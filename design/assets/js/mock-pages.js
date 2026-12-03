@@ -1721,6 +1721,18 @@
             appRef.showToast(appRef.t("home.toast.retry.title"), appRef.t("home.toast.retry.text"));
             return;
           }
+          if (action === "checkUpdate") {
+            appRef.showToast(appRef.t("home.toast.update.current.title"), appRef.t("home.toast.update.current.text"));
+            return;
+          }
+          if (action === "shortcut") {
+            appRef.showToast(appRef.t("home.toast.shortcut.exists.title"), appRef.t("home.toast.shortcut.exists.text", { path: "Desktop" }));
+            return;
+          }
+          if (action === "forceQuit") {
+            appRef.showToast(appRef.t("home.toast.forceQuit.title"), appRef.t("home.toast.forceQuit.text"));
+            return;
+          }
           var label = item.textContent;
           appRef.showToast(label, appRef.t("home.menu.stub"));
         });

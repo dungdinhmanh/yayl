@@ -34,6 +34,9 @@ interface Props {
   onSettings: () => void;
   states: Record<string, GameState>;
   onSelectServer: (id: string) => void;
+  onCheckUpdate: () => void;
+  onCreateShortcut: () => void;
+  onForceQuit: () => void;
   sample?: MockGame;
 }
 
@@ -66,8 +69,20 @@ function secondaryAction(state: GameState): SecondaryAction | null {
 }
 
 const DOWNLOAD_STATES: GameState[] = ["downloading", "paused", "verifying"];
-type MenuAction = "verify" | "repair" | "settings" | "play" | "cancel" | "minimize" | "retry";
+type MenuAction =
+  | "verify"
+  | "repair"
+  | "settings"
+  | "play"
+  | "cancel"
+  | "minimize"
+  | "retry"
+  | "checkUpdate"
+  | "shortcut"
+  | "forceQuit";
 const MENU_ITEMS: { key: string; action: MenuAction }[] = [
+  { key: "home.menu.checkUpdate", action: "checkUpdate" },
+  { key: "home.menu.shortcut", action: "shortcut" },
   { key: "home.menu.verify", action: "verify" },
   { key: "home.menu.repair", action: "repair" },
   { key: "home.menu.settings", action: "settings" },
@@ -120,6 +135,9 @@ export default function Home({
   onSettings,
   states,
   onSelectServer,
+  onCheckUpdate,
+  onCreateShortcut,
+  onForceQuit,
   sample,
 }: Props) {
   const game = GAMES[gameId];
@@ -278,7 +296,14 @@ export default function Home({
                   </button>
                 )}
                 {MENU_ITEMS.map((item) => {
-                  const disabled = item.action !== "settings" && !canCheck;
+                  const disabled =
+                    item.action === "forceQuit"
+                      ? state !== "running"
+                      : item.action === "checkUpdate" || item.action === "shortcut"
+                        ? state === "install"
+                        : item.action === "settings"
+                          ? false
+                          : !canCheck;
                   return (
                     <button
                       key={item.key}
@@ -290,6 +315,9 @@ export default function Home({
                         setMenuOpen(false);
                         if (item.action === "verify") onVerify();
                         else if (item.action === "repair") onRepair();
+                        else if (item.action === "checkUpdate") onCheckUpdate();
+                        else if (item.action === "shortcut") onCreateShortcut();
+                        else if (item.action === "forceQuit") onForceQuit();
                         else onSettings();
                       }}
                     >
