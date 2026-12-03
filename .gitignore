@@ -15,6 +15,9 @@ apps/*/dist/
 .env.*
 !.env.example
 
+# Local Archify artifacts (diagrams and diagnosis workbenches)
+/.archify/
+
 # Logs and temporary files
 *.log
 *.tmp
