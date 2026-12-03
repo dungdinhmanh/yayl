@@ -70,9 +70,11 @@ export default function ServerPicker({ gameId, currentId, states, t, onSelect }:
           stroke="currentColor"
           strokeWidth="1.9"
           strokeLinecap="round"
+          strokeLinejoin="round"
           aria-hidden="true"
         >
-          <path d="M5 7h14M5 12h14M5 17h14" />
+          <path d="M4 8h13l-3-3" />
+          <path d="M20 16H7l3 3" />
         </svg>
       </button>
       {open && (
@@ -97,7 +99,6 @@ export default function ServerPicker({ gameId, currentId, states, t, onSelect }:
                     onSelect(server.id);
                   }}
                 >
-                  <span className="server-region">{server.region}</span>
                   <span className="server-copy">
                     <span className="server-name">
                       {GAMES[gameId].name} {server.region}

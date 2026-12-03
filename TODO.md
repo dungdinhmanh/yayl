@@ -201,6 +201,11 @@ Cột **Owner** và **Trạng thái** để trống cho người nhận việc.
 - **Việc:** thay nút vuông bên trái Play bằng nút nhỏ (`region` + 3 gạch) nằm ngay trên-bên-phải Play; bấm mở popup neo (không phải modal trung tâm) liệt kê server của game hiện tại kèm Đã cài/Chưa cài và dung lượng. Chọn server thì đổi như `switchServer`; i18n đi qua bảng, giữ vi mặc định. Prototype trong `design/` trước.
 - **Trạng thái:** xong 2026-11-28. Popup và CSS được đồng bộ design ↔ app (`design/assets/css/app.css`, `design/assets/js/mock-pages.js`); xoá `ServerDialog.tsx` + rule `.home-server`/`.server-dialog` cũ. `bun run design:check` sạch (430 key vi/en), `bun run build` qua (CSS 91.28 kB, JS 325.46 kB). Browser dev: nút `Đổi máy chủ` mở đúng popup ở toạ độ (574,253)–(914,570) ngay trên nút (860,578); 3 hàng EN/JP/KR, EN "Đã cài 24.80 GB", JP "Chưa cài"; chọn JP đổi nhãn sang JP và đóng popup; Escape đóng; không có console error. Không chạy app native.
 
+### T-26 Server picker: icon swap và bỏ ô region
+- **File:** `apps/desktop/src/components/ServerPicker.tsx`, `styles/action-bar.css`, `styles/dialogs.css`, `design/home-sidebar.html`, `design/assets/js/mock-pages.js`, `design/assets/css/app.css`
+- **Việc:** đổi icon 3 gạch thành 2 mũi tên ngược chiều; bỏ `<span class="server-region">` (ô vuông EN/JP/KR) trong các hàng popup, giữ tên server đầy đủ và nhãn region trên nút. Đồng bộ design lab.
+- **Trạng thái:** xong 2026-12-03. `bun run design:check` sạch (430 key vi/en), `bun run build` qua, `node --check` mock-pages.js sạch. Browser dev: popup mở, 3 hàng EN/JP/KR không còn ô vuông, icon swap; không có console error.
+
 ## Docs
 
 ### D-01 `AGENTS.md`: sửa mục Stack

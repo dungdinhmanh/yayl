@@ -1499,7 +1499,6 @@
       row.className = "server-row" + (current ? " is-current" : "");
       row.setAttribute("aria-pressed", current ? "true" : "false");
       row.innerHTML =
-        '<span class="server-region">' + escapeText(server.region) + "</span>" +
         '<span class="server-copy">' +
           '<span class="server-name">' + escapeText(game.name + " " + server.region) + "</span>" +
           '<span class="server-meta">' +
