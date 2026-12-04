@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { isTauri, openExternal, type NewsFeed } from "../lib/ipc";
+import { isTauri, type NewsFeed, openExternal } from "../lib/ipc";
 import type { Lang } from "../types";
 
 interface Props {
@@ -136,9 +136,9 @@ export default function NewsWidget({ lang, t, news }: Props) {
   const slides = useMemo(
     () =>
       data.banners.filter((item) =>
-        item.image === "" ? Boolean(item.kicker || item.title) : !broken.has(item.id)
+        item.image === "" ? Boolean(item.kicker || item.title) : !broken.has(item.id),
       ),
-    [data.banners, broken]
+    [data.banners, broken],
   );
 
   // A new feed starts from the first banner and first tab.
@@ -194,9 +194,7 @@ export default function NewsWidget({ lang, t, news }: Props) {
                 <img
                   src={item.image}
                   alt=""
-                  onError={() =>
-                    setBroken((current) => new Set(current).add(item.id))
-                  }
+                  onError={() => setBroken((current) => new Set(current).add(item.id))}
                 />
               )}
               {(item.kicker || item.title) && (
@@ -215,7 +213,15 @@ export default function NewsWidget({ lang, t, news }: Props) {
                 aria-label={t("news.prev")}
                 onClick={() => step(-1)}
               >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
                   <path d="m15 6-6 6 6 6" />
                 </svg>
               </button>
@@ -225,7 +231,15 @@ export default function NewsWidget({ lang, t, news }: Props) {
                 aria-label={t("news.next")}
                 onClick={() => step(1)}
               >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
                   <path d="m9 6 6 6-6 6" />
                 </svg>
               </button>

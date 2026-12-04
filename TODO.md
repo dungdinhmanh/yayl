@@ -154,8 +154,8 @@ Cột **Owner** và **Trạng thái** để trống cho người nhận việc.
 
 ### T-20 Công cụ dev cục bộ (không CI)
 
-- **Việc:** thêm `@biomejs/biome` 2.6.6 và `vitest` 5.1.0 + `@testing-library/react`; chạy tay (`bunx biome check apps/desktop/src`). Bắt đầu test từ `BubbleProgress`, hook tách ở T-12 và `ipc.mock`.
-- Owner: ____ Trạng thái: ____
+- **Việc:** thêm `@biomejs/biome` 2.6.6 và `vitest` 5.1.0 + `@testing-library/react`; chạy tay (`bun run lint`, tương đương Biome `check` trong `apps/desktop`). Bắt đầu test từ `BubbleProgress`, hook tách ở T-12 và `ipc.mock`.
+- **Trạng thái:** xong 2026-12-04. Đã cài Biome 2.6.6 (ghim ở root để `bunx biome` không rơi vào package `biome` 0.3.3), Vitest 5.1.0, `@testing-library/react` 16.3.3, jsdom; `biome.json` chỉ áp cho TS/TSX (bỏ CSS và `lib/generated`), hạ các rule a11y/inline-SVG/`useExhaustiveDependencies` xuống warn vì là chủ ý hiện có. Chuẩn hoá format 25 file lần đầu; `bunx biome check apps/desktop/src` và `bun run lint` exit 0 (33 warning, 13 info). `vitest.config.ts` + `src/test/setup.ts`; 25 test/5 file: `BubbleProgress`, reducer + sự kiện `useGameState`, reducer + refetch online `useServerContent`, `useSettings`, settings/ổ đĩa/download/profile của `ipc.mock`; `bun run test` pass. Test bắt được `DownloadProgress.code/detail` đang khai báo thiếu `null`, đã sửa ở `ipc.shared.ts:45` và `useGameState.ts:171`. `bun run typecheck`, `bun run build` (338.08 kB JS), `bun run design:check` qua.
 
 ### T-21 Bản cache nhẹ cho ảnh nền tùy chỉnh (thay T-07a)
 

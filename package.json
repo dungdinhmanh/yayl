@@ -16,6 +16,12 @@
     "design:check": "bun scripts/check-design-i18n.mjs",
     "versions:check": "bun scripts/check-launcher-versions.mjs",
     "versions:update": "bun scripts/check-launcher-versions.mjs --update",
-    "versions:extract": "bun scripts/check-launcher-versions.mjs --update --extract --all"
+    "versions:extract": "bun scripts/check-launcher-versions.mjs --update --extract --all",
+    "lint": "bun run --cwd apps/desktop lint",
+    "test": "bun run --cwd apps/desktop test",
+    "typecheck": "bun run --cwd apps/desktop typecheck"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.6"
   }
 }

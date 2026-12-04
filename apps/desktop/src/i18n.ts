@@ -1,6 +1,6 @@
 /* Generated from design/assets/js/mock-i18n.js. */
 export const I18N: Record<"vi" | "en", Record<string, string>> = {
-  "vi": {
+  vi: {
     "nav.home": "Trang chủ",
     "nav.settings": "Cài đặt",
     "window.minimize": "Thu nhỏ",
@@ -178,7 +178,8 @@ export const I18N: Record<"vi" | "en", Record<string, string>> = {
     "settings.network.cdn.backup": "Dự phòng",
     "settings.network.timeout": "Timeout",
     "settings.about.title": "Về YAYL",
-    "settings.about.legal": "YAYL là dự án cộng đồng không chính thức, không liên kết với Yostar, Hypergryph hay Studio Muscat. Tên game, hình ảnh và thương hiệu thuộc về chủ sở hữu tương ứng.",
+    "settings.about.legal":
+      "YAYL là dự án cộng đồng không chính thức, không liên kết với Yostar, Hypergryph hay Studio Muscat. Tên game, hình ảnh và thương hiệu thuộc về chủ sở hữu tương ứng.",
     "settings.saving": "Đang lưu…",
     "settings.saved": "Đã lưu",
     "settings.saveError": "Không thể lưu. Kiểm tra lại giá trị rồi thử lại.",
@@ -192,7 +193,7 @@ export const I18N: Record<"vi" | "en", Record<string, string>> = {
     "server.notInstalled": "Chưa cài",
     "server.loading": "Đang tải…",
   },
-  "en": {
+  en: {
     "nav.home": "Home",
     "nav.settings": "Settings",
     "window.minimize": "Minimize",
@@ -289,7 +290,8 @@ export const I18N: Record<"vi" | "en", Record<string, string>> = {
     "home.action.chooseFolder": "Choose folder",
     "home.action.details": "Details",
     "home.cancel.title": "Cancel download?",
-    "home.cancel.body": "Download progress will be discarded. Files already downloaded stay on disk.",
+    "home.cancel.body":
+      "Download progress will be discarded. Files already downloaded stay on disk.",
     "home.cancel.confirm": "Cancel download",
     "home.action.installedPrefix": "Already installed?",
     "home.action.locateGame": "Locate game",
@@ -351,7 +353,8 @@ export const I18N: Record<"vi" | "en", Record<string, string>> = {
     "settings.closeExit": "Exit app",
     "settings.game.installTitle": "Install",
     "settings.game.path": "Install folder",
-    "settings.game.path.locked": "The folder cannot be changed while the game is downloading or running.",
+    "settings.game.path.locked":
+      "The folder cannot be changed while the game is downloading or running.",
     "settings.game.diskValue": "Drive {drive} has {free} free, {required} needed",
     "settings.game.newVersion": "New version v{version}",
     "settings.network.title": "Network & downloads",
@@ -370,7 +373,8 @@ export const I18N: Record<"vi" | "en", Record<string, string>> = {
     "settings.network.cdn.backup": "Backup",
     "settings.network.timeout": "Timeout",
     "settings.about.title": "About YAYL",
-    "settings.about.legal": "YAYL is an unofficial community project, not affiliated with Yostar, Hypergryph, or Studio Muscat. Game names, artwork, and trademarks belong to their respective owners.",
+    "settings.about.legal":
+      "YAYL is an unofficial community project, not affiliated with Yostar, Hypergryph, or Studio Muscat. Game names, artwork, and trademarks belong to their respective owners.",
     "settings.saving": "Saving…",
     "settings.saved": "Saved",
     "settings.saveError": "Could not save. Check the value and try again.",
@@ -383,5 +387,5 @@ export const I18N: Record<"vi" | "en", Record<string, string>> = {
     "server.installed": "Installed",
     "server.notInstalled": "Not installed",
     "server.loading": "Loading…",
-  }
+  },
 };

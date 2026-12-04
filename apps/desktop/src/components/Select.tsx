@@ -1,11 +1,11 @@
 import {
+  type CSSProperties,
+  type KeyboardEvent,
   useCallback,
   useEffect,
   useId,
   useRef,
   useState,
-  type CSSProperties,
-  type KeyboardEvent,
 } from "react";
 import { createPortal } from "react-dom";
 
@@ -51,7 +51,7 @@ export default function Select<T extends string>({
   const listId = useId();
   const selectedIndex = Math.max(
     0,
-    options.findIndex((option) => option.value === value)
+    options.findIndex((option) => option.value === value),
   );
   const selected = options[selectedIndex] ?? options[0];
 
@@ -71,13 +71,10 @@ export default function Select<T extends string>({
     });
   }, []);
 
-  const close = useCallback(
-    (focus: boolean) => {
-      setOpen(false);
-      if (focus) buttonRef.current?.focus();
-    },
-    []
-  );
+  const close = useCallback((focus: boolean) => {
+    setOpen(false);
+    if (focus) buttonRef.current?.focus();
+  }, []);
 
   const openAt = useCallback(
     (index: number) => {
@@ -85,7 +82,7 @@ export default function Select<T extends string>({
       place();
       setOpen(true);
     },
-    [place]
+    [place],
   );
 
   // Close on outside press, scroll, or resize; the fixed popup would drift.
@@ -226,7 +223,7 @@ export default function Select<T extends string>({
               </li>
             ))}
           </ul>,
-          document.body
+          document.body,
         )}
     </>
   );

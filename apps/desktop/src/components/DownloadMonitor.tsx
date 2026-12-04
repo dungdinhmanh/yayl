@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { formatBytes, ioStats, type IoStats } from "../lib/ipc";
+import { formatBytes, type IoStats, ioStats } from "../lib/ipc";
 
 interface Props {
   t: (key: string, vars?: Record<string, string | number>) => string;
@@ -77,7 +77,9 @@ export default function DownloadMonitor({ t, speed, done, total, percent }: Prop
         const previous = last;
         if (previous) {
           setDiskRead((prev) => [...prev, Math.max(0, next.read - previous.read)].slice(-SAMPLES));
-          setDiskWrite((prev) => [...prev, Math.max(0, next.write - previous.write)].slice(-SAMPLES));
+          setDiskWrite((prev) =>
+            [...prev, Math.max(0, next.write - previous.write)].slice(-SAMPLES),
+          );
         }
         last = next;
         setNet((prev) => [...prev, speedRef.current].slice(-SAMPLES));

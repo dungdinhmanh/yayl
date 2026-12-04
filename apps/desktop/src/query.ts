@@ -1,12 +1,5 @@
 /* URL query helpers for the browser lab and review links. */
-import {
-  GAMES,
-  SERVERS,
-  STATE_META,
-  defaultServerId,
-  type GameId,
-  type GameState,
-} from "./data";
+import { defaultServerId, GAMES, type GameId, type GameState, SERVERS, STATE_META } from "./data";
 import type { Lang } from "./types";
 
 const QUERY = new URLSearchParams(window.location.search);

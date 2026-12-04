@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useReducer, useRef } from "react";
 import type { GameState } from "../data";
 import {
-  gameVersion,
-  onDownloadProgress,
-  onGameExit,
   type DownloadProgress,
   type DownloadSnapshot,
   type GameExitEvent,
   type GameVersion,
+  gameVersion,
+  onDownloadProgress,
+  onGameExit,
 } from "../lib/ipc";
 
 export interface LiveDownload {
@@ -48,7 +48,7 @@ export type GameStateAction =
 function replaceKey<T>(
   map: Partial<Record<string, T>>,
   id: string,
-  value: T | undefined
+  value: T | undefined,
 ): Partial<Record<string, T>> {
   const next = { ...map };
   if (value === undefined) delete next[id];
@@ -56,10 +56,7 @@ function replaceKey<T>(
   return next;
 }
 
-export function gameStateReducer(
-  state: GameStateStore,
-  action: GameStateAction
-): GameStateStore {
+export function gameStateReducer(state: GameStateStore, action: GameStateAction): GameStateStore {
   switch (action.type) {
     case "hydrate": {
       const patch = action.patch;
@@ -171,7 +168,7 @@ export function liveFromProgress(progress: DownloadProgress): LiveDownload {
     filesDone: progress.filesDone,
     filesTotal: progress.filesTotal,
     version: "",
-    code: progress.code,
+    code: progress.code ?? undefined,
   };
 }
 
@@ -184,7 +181,7 @@ interface InitialGameState {
 export function useGameState(
   profileIds: readonly string[],
   initial: InitialGameState,
-  onExit?: (event: GameExitEvent) => void
+  onExit?: (event: GameExitEvent) => void,
 ) {
   const [store, dispatch] = useReducer(
     gameStateReducer,
@@ -195,7 +192,7 @@ export function useGameState(
       live: {},
       errors: {},
       versions: {},
-    })
+    }),
   );
 
   const onExitRef = useRef(onExit);
@@ -213,7 +210,7 @@ export function useGameState(
         type: "progress",
         id,
         view: liveFromProgress(progress),
-        code: progress.phase === "failed" ? progress.code : undefined,
+        code: progress.phase === "failed" ? (progress.code ?? undefined) : undefined,
       });
 
       if (progress.phase === "done") {
@@ -262,27 +259,24 @@ export function useGameState(
     hydrate: useCallback((patch: HydratePatch) => dispatch({ type: "hydrate", patch }), []),
     setState: useCallback(
       (id: string, value: GameState) => dispatch({ type: "setState", id, value }),
-      []
+      [],
     ),
-    setRoot: useCallback(
-      (id: string, path: string) => dispatch({ type: "setRoot", id, path }),
-      []
-    ),
+    setRoot: useCallback((id: string, path: string) => dispatch({ type: "setRoot", id, path }), []),
     mergeRoots: useCallback(
       (patch: Record<string, string>) => dispatch({ type: "mergeRoots", patch }),
-      []
+      [],
     ),
     applyRoots: useCallback(
       (patch: Record<string, string>) => dispatch({ type: "applyRoots", patch }),
-      []
+      [],
     ),
     setVersion: useCallback(
       (id: string, info: GameVersion) => dispatch({ type: "setVersion", id, info }),
-      []
+      [],
     ),
     setError: useCallback(
       (id: string, code: string) => dispatch({ type: "setError", id, code }),
-      []
+      [],
     ),
     clearError: useCallback((id: string) => dispatch({ type: "clearError", id }), []),
     clearLive: useCallback((id: string) => dispatch({ type: "clearLive", id }), []),

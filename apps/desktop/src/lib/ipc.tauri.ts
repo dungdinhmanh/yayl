@@ -76,7 +76,7 @@ export async function saveAppearance(
   backgroundOpacity: number,
   backgroundFit: Settings["backgroundFit"],
   backgroundMuted: boolean,
-  backgroundLoop: boolean
+  backgroundLoop: boolean,
 ): Promise<Settings> {
   return invoke<Settings>("save_appearance", {
     patch: {
@@ -158,7 +158,7 @@ export async function saveBackgroundCache(bytes: Uint8Array): Promise<Settings> 
   /* Raw body, not JSON: the payload is up to a few MiB of JPEG. */
   const body = bytes.buffer.slice(
     bytes.byteOffset,
-    bytes.byteOffset + bytes.byteLength
+    bytes.byteOffset + bytes.byteLength,
   ) as ArrayBuffer;
   return invoke<Settings>("save_background_cache", body);
 }
@@ -187,30 +187,22 @@ export async function createShortcut(profileId: string): Promise<ShortcutView> {
   return invoke<ShortcutView>("create_shortcut", { game: profileId });
 }
 
-export async function onGameExit(
-  handler: (event: GameExitEvent) => void
-): Promise<() => void> {
+export async function onGameExit(handler: (event: GameExitEvent) => void): Promise<() => void> {
   const { listen } = await import("@tauri-apps/api/event");
   return listen<GameExitEvent>("game-exit", (event) => handler(event.payload));
 }
 
-export async function verifyGame(
-  profileId: string,
-  path: string
-): Promise<VerifyReport | null> {
+export async function verifyGame(profileId: string, path: string): Promise<VerifyReport | null> {
   return invoke<VerifyReport>("verify_game", { game: profileId, path });
 }
 
-export async function repairGame(
-  profileId: string,
-  path: string
-): Promise<VerifyReport | null> {
+export async function repairGame(profileId: string, path: string): Promise<VerifyReport | null> {
   return invoke<VerifyReport>("repair_game", { game: profileId, path });
 }
 
 export async function downloadStatus(
   profileId: string,
-  path: string
+  path: string,
 ): Promise<DownloadSnapshot | null> {
   if (!path.trim()) return null;
   return invoke<DownloadSnapshot | null>("download_status", { game: profileId, path });
@@ -232,7 +224,7 @@ export async function discardDownload(profileId: string, path: string): Promise<
 }
 
 export async function onDownloadProgress(
-  handler: (progress: DownloadProgress) => void
+  handler: (progress: DownloadProgress) => void,
 ): Promise<() => void> {
   const { listen } = await import("@tauri-apps/api/event");
   return listen<DownloadProgress>("download-progress", (event) => handler(event.payload));

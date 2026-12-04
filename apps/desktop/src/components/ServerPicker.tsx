@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { GAMES, SERVERS, type GameId, type GameState } from "../data";
+import { GAMES, type GameId, type GameState, SERVERS } from "../data";
 import { fetchDownloadBytes, formatBytes } from "../lib/ipc";
 
 interface Props {
@@ -27,7 +27,7 @@ export default function ServerPicker({ gameId, currentId, states, t, onSelect }:
       servers.map(async (server) => {
         const bytes = await fetchDownloadBytes(server.id);
         if (active) setSizes((current) => ({ ...current, [server.id]: bytes }));
-      })
+      }),
     );
     return () => {
       active = false;

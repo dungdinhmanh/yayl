@@ -3,14 +3,14 @@
 import { SERVER_LIST } from "../data";
 import type { ShortcutView } from "./generated/shortcut-view";
 import {
-  defaultSettings,
-  driveOf,
   type AppInfo,
   type BackgroundFit,
   type BackgroundMode,
   type DiskSpace,
   type DownloadProgress,
   type DownloadSnapshot,
+  defaultSettings,
+  driveOf,
   type GameExitEvent,
   type GameProfiles,
   type GameVersion,
@@ -118,7 +118,7 @@ export async function saveAppearance(
   backgroundOpacity: number,
   backgroundFit: BackgroundFit,
   backgroundMuted: boolean,
-  backgroundLoop: boolean
+  backgroundLoop: boolean,
 ): Promise<Settings> {
   mockSettings = {
     ...mockSettings,
@@ -165,7 +165,12 @@ export async function chooseCustomBackground(): Promise<Settings | null> {
     label: `C:\\Users\\kazuki\\Pictures\\${file.name}`,
     video: file.type.startsWith("video/"),
   };
-  mockSettings = { ...mockSettings, background: "custom", backgroundPath: url, backgroundSource: null };
+  mockSettings = {
+    ...mockSettings,
+    background: "custom",
+    backgroundPath: url,
+    backgroundSource: null,
+  };
   return { ...mockSettings };
 }
 
@@ -242,7 +247,7 @@ export async function fetchNews(profileId: string): Promise<NewsFeed | null> {
   }
   const feed = (await response.json()) as NewsFeed;
   console.info(
-    `[YAYL] dev news ${profileId}: ${feed.banners.length} banners, ${feed.sections.length} sections`
+    `[YAYL] dev news ${profileId}: ${feed.banners.length} banners, ${feed.sections.length} sections`,
   );
   return feed;
 }
@@ -311,29 +316,21 @@ export async function createShortcut(_profileId: string): Promise<ShortcutView> 
   return { created: false, path: "" };
 }
 
-export async function onGameExit(
-  _handler: (event: GameExitEvent) => void
-): Promise<() => void> {
+export async function onGameExit(_handler: (event: GameExitEvent) => void): Promise<() => void> {
   return () => undefined;
 }
 
-export async function verifyGame(
-  _profileId: string,
-  _path: string
-): Promise<VerifyReport | null> {
+export async function verifyGame(_profileId: string, _path: string): Promise<VerifyReport | null> {
   return null;
 }
 
-export async function repairGame(
-  _profileId: string,
-  _path: string
-): Promise<VerifyReport | null> {
+export async function repairGame(_profileId: string, _path: string): Promise<VerifyReport | null> {
   return null;
 }
 
 export async function downloadStatus(
   _profileId: string,
-  _path: string
+  _path: string,
 ): Promise<DownloadSnapshot | null> {
   return null;
 }
@@ -353,7 +350,7 @@ export async function discardDownload(_profileId: string, _path: string): Promis
 }
 
 export async function onDownloadProgress(
-  _handler: (progress: DownloadProgress) => void
+  _handler: (progress: DownloadProgress) => void,
 ): Promise<() => void> {
   return () => undefined;
 }

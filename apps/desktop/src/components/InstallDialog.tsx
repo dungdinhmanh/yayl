@@ -1,14 +1,14 @@
-import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
-import { GAMES, type GameId } from "../data";
+import { useEffect, useRef, useState } from "react";
+import type { GAMES, GameId } from "../data";
 import {
   chooseInstallFolder,
+  type DiskSpace,
   fetchDiskSpace,
   fetchDownloadBytes,
   fileUrl,
   formatBytes,
   openInstallFolder,
-  type DiskSpace,
 } from "../lib/ipc";
 
 interface Props {
@@ -40,7 +40,14 @@ function percent(value: number) {
   return `${Math.max(0, Math.min(100, value))}%`;
 }
 
-export default function InstallDialog({ profileId, game, initialPath, t, onClose, onConfirm }: Props) {
+export default function InstallDialog({
+  profileId,
+  game,
+  initialPath,
+  t,
+  onClose,
+  onConfirm,
+}: Props) {
   const [path, setPath] = useState<string>(initialPath);
   const [downloadBytes, setDownloadBytes] = useState<number | null>(null);
   const [disk, setDisk] = useState<DiskSpace | null>(null);
@@ -164,7 +171,12 @@ export default function InstallDialog({ profileId, game, initialPath, t, onClose
             </div>
             <div className="install-sub">{t("install.subtitle")}</div>
           </div>
-          <button className="install-close" type="button" aria-label={t("common.close")} onClick={onClose}>
+          <button
+            className="install-close"
+            type="button"
+            aria-label={t("common.close")}
+            onClick={onClose}
+          >
             {glyph(CLOSE)}
           </button>
         </div>
@@ -228,17 +240,35 @@ export default function InstallDialog({ profileId, game, initialPath, t, onClose
                     <span className="is-used">
                       <i />
                       {t("install.used")}
-                      <b>{diskLoading ? <span className="install-skeleton" /> : formatBytes(usedBytes)}</b>
+                      <b>
+                        {diskLoading ? (
+                          <span className="install-skeleton" />
+                        ) : (
+                          formatBytes(usedBytes)
+                        )}
+                      </b>
                     </span>
                     <span className="is-game">
                       <i />
                       {t("install.game")}
-                      <b>{sizeLoading ? <span className="install-skeleton" /> : formatBytes(requiredBytes)}</b>
+                      <b>
+                        {sizeLoading ? (
+                          <span className="install-skeleton" />
+                        ) : (
+                          formatBytes(requiredBytes)
+                        )}
+                      </b>
                     </span>
                     <span className="is-free">
                       <i />
                       {t("install.freeAfter")}
-                      <b>{diskLoading ? <span className="install-skeleton" /> : formatBytes(freeAfterBytes)}</b>
+                      <b>
+                        {diskLoading ? (
+                          <span className="install-skeleton" />
+                        ) : (
+                          formatBytes(freeAfterBytes)
+                        )}
+                      </b>
                     </span>
                   </div>
                 </>
@@ -247,11 +277,25 @@ export default function InstallDialog({ profileId, game, initialPath, t, onClose
               <div className="install-size-row">
                 <div>
                   <span>{t("install.download")}</span>
-                  <b>{sizeLoading ? <span className="install-skeleton" /> : formatBytes(requiredBytes)}</b>
+                  <b>
+                    {sizeLoading ? (
+                      <span className="install-skeleton" />
+                    ) : (
+                      formatBytes(requiredBytes)
+                    )}
+                  </b>
                 </div>
                 <div>
                   <span>{t("install.free")}</span>
-                  <b>{diskLoading ? <span className="install-skeleton" /> : disk ? formatBytes(disk.freeBytes) : "—"}</b>
+                  <b>
+                    {diskLoading ? (
+                      <span className="install-skeleton" />
+                    ) : disk ? (
+                      formatBytes(disk.freeBytes)
+                    ) : (
+                      "—"
+                    )}
+                  </b>
                 </div>
               </div>
             </div>
@@ -280,7 +324,8 @@ export default function InstallDialog({ profileId, game, initialPath, t, onClose
             <div className="install-warning" role="alert">
               {glyph(ALERT)}
               <span>
-                {t("install.notEnough", { drive })} {t("install.needMore", { size: formatBytes(missingBytes) })}
+                {t("install.notEnough", { drive })}{" "}
+                {t("install.needMore", { size: formatBytes(missingBytes) })}
               </span>
             </div>
           )}

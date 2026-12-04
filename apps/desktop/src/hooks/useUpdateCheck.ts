@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { gameVersion, type GameVersion } from "../lib/ipc";
+import { type GameVersion, gameVersion } from "../lib/ipc";
 import type { Notice } from "../types";
 
 type Translate = (key: string, vars?: Record<string, string | number>) => string;
@@ -9,7 +9,7 @@ export function useUpdateCheck(
   serverId: string,
   t: Translate,
   onVersion: (id: string, info: GameVersion) => void,
-  notify: (notice: Notice) => void
+  notify: (notice: Notice) => void,
 ) {
   return useCallback(() => {
     void gameVersion(serverId)

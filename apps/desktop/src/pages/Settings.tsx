@@ -1,34 +1,34 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { GAMES, type GameId, type GameState } from "../data";
-import type { Lang } from "../types";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import Select from "../components/Select";
+import { GAMES, type GameId, type GameState } from "../data";
 import {
+  type AppInfo,
   appInfo,
+  type BackgroundFit,
+  type BackgroundMode,
   backgroundDisplayPath,
   backgroundIsVideo,
   chooseCustomBackground,
   chooseInstallFolder,
   clearCustomBackground,
+  type DiskSpace,
+  type DownloadOrder,
   driveOf,
   fetchDiskSpace,
   fetchDownloadBytes,
   formatBytes,
+  type GameVersion,
   gameVersion,
+  type ProxyMode,
   resetSettings,
+  type Settings as SettingsData,
   saveAppearance,
   saveInstallRoot,
   saveNetworkSettings,
   saveWindowBehavior,
   setLanguage,
-  type AppInfo,
-  type BackgroundFit,
-  type BackgroundMode,
-  type DiskSpace,
-  type DownloadOrder,
-  type GameVersion,
-  type ProxyMode,
-  type Settings as SettingsData,
 } from "../lib/ipc";
+import type { Lang } from "../types";
 
 type Tab = "general" | "game" | "network" | "about";
 type SaveState = "idle" | "saving" | "saved" | "error";
@@ -51,8 +51,7 @@ const TABS: Tab[] = ["general", "game", "network", "about"];
 const ICONS: Record<Tab, string> = {
   general:
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/></svg>',
-  game:
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8h10a4 4 0 0 1 3.9 4.9l-1 4.1a2.4 2.4 0 0 1-4.2 1.2L14 16h-4l-1.7 2.2a2.4 2.4 0 0 1-4.2-1.2l-1-4.1A4 4 0 0 1 7 8Z"/><path d="M8 12h2M9 11v2"/></svg>',
+  game: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8h10a4 4 0 0 1 3.9 4.9l-1 4.1a2.4 2.4 0 0 1-4.2 1.2L14 16h-4l-1.7 2.2a2.4 2.4 0 0 1-4.2-1.2l-1-4.1A4 4 0 0 1 7 8Z"/><path d="M8 12h2M9 11v2"/></svg>',
   network:
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17"/><path d="M12 3.5c2.4 2.4 3.6 5.3 3.6 8.5s-1.2 6.1-3.6 8.5c-2.4-2.4-3.6-5.3-3.6-8.5S9.6 5.9 12 3.5Z"/></svg>',
   about:
@@ -251,8 +250,8 @@ export default function Settings({
         overrides?.opacity ?? opacity,
         overrides?.fit ?? fit,
         overrides?.muted ?? settings.backgroundMuted,
-        overrides?.loop ?? settings.backgroundLoop
-      )
+        overrides?.loop ?? settings.backgroundLoop,
+      ),
     );
   };
 
@@ -266,8 +265,8 @@ export default function Settings({
         settings.backgroundOpacity,
         settings.backgroundFit,
         settings.backgroundMuted,
-        settings.backgroundLoop
-      )
+        settings.backgroundLoop,
+      ),
     );
   };
 
@@ -333,10 +332,7 @@ export default function Settings({
     void commit(() => saveWindowBehavior(enabled));
   };
 
-  const saveNetwork = (overrides?: {
-    mode?: ProxyMode;
-    concurrency?: number;
-  }) => {
+  const saveNetwork = (overrides?: { mode?: ProxyMode; concurrency?: number }) => {
     const mode = overrides?.mode ?? proxyMode;
     void commit(() =>
       saveNetworkSettings({
@@ -345,7 +341,7 @@ export default function Settings({
         noProxy: mode === "manual" ? proxyNoProxy.trim() || null : null,
         downloadOrder: order,
         concurrency: overrides?.concurrency ?? concurrency,
-      })
+      }),
     );
   };
 
@@ -576,9 +572,7 @@ export default function Settings({
                             value={blur}
                             style={rangeFill(blur, 0, 40)}
                             onChange={(event) => setBlur(Number(event.target.value))}
-                            onPointerUp={(event) =>
-                              commitBlur(Number(event.currentTarget.value))
-                            }
+                            onPointerUp={(event) => commitBlur(Number(event.currentTarget.value))}
                             onKeyUp={(event) => commitBlur(Number(event.currentTarget.value))}
                           />
                           <span className="range-value">{blur}px</span>
@@ -602,9 +596,7 @@ export default function Settings({
                             value={noise}
                             style={rangeFill(noise, 0, 100)}
                             onChange={(event) => setNoise(Number(event.target.value))}
-                            onPointerUp={(event) =>
-                              commitNoise(Number(event.currentTarget.value))
-                            }
+                            onPointerUp={(event) => commitNoise(Number(event.currentTarget.value))}
                             onKeyUp={(event) => commitNoise(Number(event.currentTarget.value))}
                           />
                           <span className="range-value">{noise}%</span>
@@ -757,9 +749,7 @@ export default function Settings({
                 <div className="setting-row">
                   <div className="setting-copy">
                     <div className="setting-label">{t("settings.game.path")}</div>
-                    {busy && (
-                      <div className="setting-desc">{t("settings.game.path.locked")}</div>
-                    )}
+                    {busy && <div className="setting-desc">{t("settings.game.path.locked")}</div>}
                   </div>
                   <div className="setting-control is-wide">
                     <div className="path-field">
@@ -828,7 +818,11 @@ export default function Settings({
                     <div className="setting-label">{t("settings.network.proxy")}</div>
                   </div>
                   <div className="setting-control">
-                    <div className="segmented" role="group" aria-label={t("settings.network.proxy")}>
+                    <div
+                      className="segmented"
+                      role="group"
+                      aria-label={t("settings.network.proxy")}
+                    >
                       {(["direct", "system", "manual"] as ProxyMode[]).map((mode) => (
                         <button
                           key={mode}
@@ -935,9 +929,7 @@ export default function Settings({
                 <div className="setting-row">
                   <div className="setting-copy">
                     <div className="setting-label">{t("settings.reset.title")}</div>
-                    {resetArmed && (
-                      <div className="setting-desc">{t("settings.reset.text")}</div>
-                    )}
+                    {resetArmed && <div className="setting-desc">{t("settings.reset.text")}</div>}
                   </div>
                   <div className="setting-control">
                     {resetArmed ? (

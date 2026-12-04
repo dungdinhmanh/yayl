@@ -5,8 +5,8 @@
    same names in both builds. */
 
 import * as mock from "./ipc.mock";
+import { driveOf, type InstallPlan, IS_TAURI } from "./ipc.shared";
 import * as tauri from "./ipc.tauri";
-import { IS_TAURI, driveOf, type InstallPlan } from "./ipc.shared";
 
 export * from "./ipc.shared";
 

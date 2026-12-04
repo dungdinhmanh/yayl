@@ -25,13 +25,7 @@ export interface InstallPlan {
   missingBytes: number;
 }
 
-export type DownloadState =
-  | "pending"
-  | "running"
-  | "verifying"
-  | "paused"
-  | "completed"
-  | "failed";
+export type DownloadState = "pending" | "running" | "verifying" | "paused" | "completed" | "failed";
 
 export type DownloadPhase =
   | "preparing"
@@ -48,8 +42,8 @@ export type DownloadSnapshot = Omit<GeneratedDownloadSnapshot, "state"> & {
 
 export type DownloadProgress = Omit<DownloadEvent, "phase" | "code" | "detail"> & {
   phase: DownloadPhase;
-  code?: string;
-  detail?: string;
+  code?: string | null;
+  detail?: string | null;
 };
 
 export type IoStats = IoStatsView;

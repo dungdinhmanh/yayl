@@ -31,7 +31,7 @@ export type ServerContentAction =
 
 export function serverContentReducer(
   state: ServerContentStore,
-  action: ServerContentAction
+  action: ServerContentAction,
 ): ServerContentStore {
   switch (action.type) {
     case "hydrate":
@@ -44,7 +44,9 @@ export function serverContentReducer(
         playtimes: action.patch.playtimes
           ? { ...state.playtimes, ...action.patch.playtimes }
           : state.playtimes,
-        samples: action.patch.samples ? { ...state.samples, ...action.patch.samples } : state.samples,
+        samples: action.patch.samples
+          ? { ...state.samples, ...action.patch.samples }
+          : state.samples,
       };
     case "setNews":
       return { ...state, news: { ...state.news, [action.id]: action.feed } };
@@ -136,18 +138,16 @@ export function useServerContent(serverId: string, ready: boolean) {
     ...store,
     hydrate: useCallback((patch: HydratePatch) => dispatch({ type: "hydrate", patch }), []),
     setBackground: useCallback(
-      (id: string, source: string | null) =>
-        dispatch({ type: "setBackground", id, source }),
-      []
+      (id: string, source: string | null) => dispatch({ type: "setBackground", id, source }),
+      [],
     ),
     setPlaytime: useCallback(
       (id: string, entry: PlaytimeEntry) => dispatch({ type: "setPlaytime", id, entry }),
-      []
+      [],
     ),
     setSamples: useCallback(
-      (samples: Partial<Record<GameId, MockGame>>) =>
-        dispatch({ type: "setSamples", samples }),
-      []
+      (samples: Partial<Record<GameId, MockGame>>) => dispatch({ type: "setSamples", samples }),
+      [],
     ),
   };
 }

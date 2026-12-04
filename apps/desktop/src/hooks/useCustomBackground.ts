@@ -4,16 +4,13 @@ import {
   backgroundIsVideo,
   backgroundSrc,
   isTauri,
-  saveBackgroundCache,
   type Settings,
+  saveBackgroundCache,
 } from "../lib/ipc";
 
 /* Custom media uses the picked file first; the downscaled cache copy is the
    fallback when the original moved or was deleted. */
-export function useCustomBackground(
-  settings: Settings,
-  applySettings: (next: Settings) => void
-) {
+export function useCustomBackground(settings: Settings, applySettings: (next: Settings) => void) {
   const [customSrc, setCustomSrc] = useState<string | null>(null);
   const [failedSource, setFailedSource] = useState<string | null>(null);
 

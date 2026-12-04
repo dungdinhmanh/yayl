@@ -1,6 +1,6 @@
-import { useEffect, useRef } from "react";
-import type { CSSProperties } from "react";
 import { animate, remove } from "animejs";
+import type { CSSProperties } from "react";
+import { useEffect, useRef } from "react";
 
 interface Props {
   /** Progress from 0 to 1. */

@@ -13,16 +13,14 @@ const TIMEOUT_MS = 15000;
 /** JPEG bytes for `source`, or `null` when the media cannot be read. */
 export async function renderLightBackdrop(
   source: string,
-  video: boolean
+  video: boolean,
 ): Promise<Uint8Array | null> {
   const url = await backgroundSrc(source);
   const media = video ? await loadVideo(url) : await loadImage(url);
   if (!media) return null;
 
-  const width =
-    media instanceof HTMLVideoElement ? media.videoWidth : media.naturalWidth;
-  const height =
-    media instanceof HTMLVideoElement ? media.videoHeight : media.naturalHeight;
+  const width = media instanceof HTMLVideoElement ? media.videoWidth : media.naturalWidth;
+  const height = media instanceof HTMLVideoElement ? media.videoHeight : media.naturalHeight;
   if (width <= 0 || height <= 0) return null;
 
   const scale = Math.min(1, MAX_EDGE / Math.max(width, height));
@@ -78,9 +76,7 @@ function loadVideo(url: string): Promise<HTMLVideoElement | null> {
     const timer = window.setTimeout(() => finish(null), TIMEOUT_MS);
     video.onerror = () => finish(null);
     video.onloadeddata = () => {
-      const seconds = Number.isFinite(video.duration)
-        ? Math.min(0.1, video.duration / 10)
-        : 0.1;
+      const seconds = Number.isFinite(video.duration) ? Math.min(0.1, video.duration / 10) : 0.1;
       if (seconds <= 0) {
         finish(video);
         return;

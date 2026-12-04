@@ -409,3 +409,8 @@ No behavior change; verify build, design:check and browser dev (mock) plus cargo
 [2026-12-04 11:40] opencode>done T-14 ref:apps/desktop/src/lib/ipc.ts
 Split: transport chosen at `ipc.ts:13`, shared surface re-exported at `ipc.ts:11`; Tauri invoke only at `ipc.tauri.ts:24`; mock disk presets at `ipc.mock.ts:32` and dev news at `ipc.mock.ts:234`.
 Verified: `bun run build` (tsc+vite), `bun run design:check`; browser dev home, Settings > Game (D: 182 GB free / 24.80 GB needed), Install dialog, Change D:->E: (E: 720 GB free), no app console errors.
+[2026-12-04 14:00] opencode>all claim T-20 ref:TODO.md
+Scope: add Biome 2.6.6, Vitest 5.1.0, @testing-library/react; lint/typecheck/test scripts; tests for BubbleProgress, T-12 reducers/hooks and ipc.mock. No UI or protocol change.
+[2026-12-04 14:25] opencode>done T-20 ref:biome.json
+Tests: `components/BubbleProgress.test.tsx`, `hooks/useGameState.test.ts:80` (reducer) and `:258` (events), `hooks/useServerContent.test.ts:39` (reducer) and `:103` (online refetch), `hooks/useSettings.test.ts`, `lib/ipc.mock.test.ts:22`/`:89`.
+Verified: `bunx biome check apps/desktop/src` (2.6.6, pinned at root) exit 0 (33 warn/13 info), `bun run lint` exit 0, `bun run test` 25 pass, `bun run typecheck`, `bun run build`, `bun run design:check`; fixed `DownloadProgress.code/detail` null typing at `lib/ipc.shared.ts:45`.

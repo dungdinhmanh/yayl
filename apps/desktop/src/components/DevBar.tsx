@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { GAMES, STATE_META, type GameId, type GameState } from "../data";
+import { GAMES, type GameId, type GameState, STATE_META } from "../data";
 import type { Lang } from "../types";
 
 const DEV_STATES = (Object.keys(STATE_META) as GameState[]).filter((state) => state !== "complete");
@@ -32,23 +32,39 @@ export default function DevBar({ gameId, state, lang, onGame, onState, onLang }:
           <div className="mock-panel-body">
             <div className="mock-field">
               <label htmlFor="dev-state">State</label>
-              <select id="dev-state" value={state} onChange={(event) => onState(event.target.value as GameState)}>
+              <select
+                id="dev-state"
+                value={state}
+                onChange={(event) => onState(event.target.value as GameState)}
+              >
                 {DEV_STATES.map((item) => (
-                  <option key={item} value={item}>{item}</option>
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
                 ))}
               </select>
             </div>
             <div className="mock-field">
               <label htmlFor="dev-game">Game</label>
-              <select id="dev-game" value={gameId} onChange={(event) => onGame(event.target.value as GameId)}>
+              <select
+                id="dev-game"
+                value={gameId}
+                onChange={(event) => onGame(event.target.value as GameId)}
+              >
                 {(Object.keys(GAMES) as GameId[]).map((id) => (
-                  <option key={id} value={id}>{GAMES[id].name}</option>
+                  <option key={id} value={id}>
+                    {GAMES[id].name}
+                  </option>
                 ))}
               </select>
             </div>
             <div className="mock-field">
               <label htmlFor="dev-lang">Language</label>
-              <select id="dev-lang" value={lang} onChange={(event) => onLang(event.target.value as Lang)}>
+              <select
+                id="dev-lang"
+                value={lang}
+                onChange={(event) => onLang(event.target.value as Lang)}
+              >
                 <option value="vi">Tiếng Việt</option>
                 <option value="en">English</option>
               </select>

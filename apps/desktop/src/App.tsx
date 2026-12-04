@@ -1,20 +1,19 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
-import {
-  GAMES,
-  SERVER_LIST,
-  serverOf,
-  type GameId,
-  type GameState,
-} from "./data";
-import { I18N } from "./i18n";
-import Rail from "./components/Rail";
-import Home from "./pages/Home";
-import DevBar from "./components/DevBar";
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import ConfirmDialog from "./components/ConfirmDialog";
+import DevBar from "./components/DevBar";
 import InstallDialog from "./components/InstallDialog";
+import Rail from "./components/Rail";
 import SocialLinks from "./components/SocialLinks";
+import { GAMES, type GameId, type GameState, SERVER_LIST, serverOf } from "./data";
+import { useCustomBackground } from "./hooks/useCustomBackground";
+import { liveFromSnapshot, useGameState } from "./hooks/useGameState";
+import { useServerContent } from "./hooks/useServerContent";
+import { useSettings } from "./hooks/useSettings";
+import { useUpdateCheck } from "./hooks/useUpdateCheck";
+import { I18N } from "./i18n";
 import {
+  type BackgroundFit,
   backgroundIsVideo,
   cancelDownload,
   createShortcut,
@@ -23,29 +22,24 @@ import {
   downloadStatus,
   fetchPlaytime,
   forceQuitGame,
+  type GameVersion,
   gameVersion,
   isTauri,
   launchGame,
   openInstallFolder,
+  type PlaytimeEntry,
   repairGame,
+  type Settings,
   saveInstallRoot,
   startDownload,
   verifyGame,
   windowClose,
   windowMinimize,
   windowToggleMaximize,
-  type BackgroundFit,
-  type GameVersion,
-  type PlaytimeEntry,
-  type Settings,
 } from "./lib/ipc";
+import Home from "./pages/Home";
 import { queryGame, queryServer, queryState } from "./query";
 import type { Notice } from "./types";
-import { useCustomBackground } from "./hooks/useCustomBackground";
-import { liveFromSnapshot, useGameState } from "./hooks/useGameState";
-import { useServerContent } from "./hooks/useServerContent";
-import { useSettings } from "./hooks/useSettings";
-import { useUpdateCheck } from "./hooks/useUpdateCheck";
 
 const SettingsPage = lazy(() => import("./pages/Settings"));
 
@@ -122,7 +116,7 @@ export default function App() {
         seconds: event.totalSeconds,
         lastPlayed: event.lastPlayed,
       });
-    }
+    },
   );
 
   const { settings, lang } = settingsApi;
@@ -136,7 +130,7 @@ export default function App() {
   const backgrounds = content.backgrounds;
   const { customSrc, customActive, custom, customFallback, customFailed } = useCustomBackground(
     settings,
-    applySettings
+    applySettings,
   );
 
   // Load settings before the first paint; download state can arrive later.
@@ -191,7 +185,7 @@ export default function App() {
             nextRoots[id] = "";
             console.error(`[YAYL] cannot load ${id} status`, error);
           }
-        })
+        }),
       );
 
       const nextPlaytimes: Partial<Record<string, PlaytimeEntry>> = {};
@@ -203,7 +197,7 @@ export default function App() {
           } catch (error) {
             console.error(`[YAYL] cannot load ${id} playtime`, error);
           }
-        })
+        }),
       );
 
       if (!active) return;
@@ -295,7 +289,7 @@ export default function App() {
             : {
                 title: t("home.toast.shortcut.exists.title"),
                 text: t("home.toast.shortcut.exists.text", { path: result.path }),
-              }
+              },
         );
       })
       .catch(() => {
@@ -535,21 +529,52 @@ export default function App() {
           </div>
         </div>
         <div className="window-controls">
-          <button className="win-btn" type="button" aria-label={t("window.minimize")} onClick={() => void windowMinimize()}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round"><path d="M5 12h14" /></svg>
+          <button
+            className="win-btn"
+            type="button"
+            aria-label={t("window.minimize")}
+            onClick={() => void windowMinimize()}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.9"
+              strokeLinecap="round"
+            >
+              <path d="M5 12h14" />
+            </svg>
           </button>
-          <button className="win-btn" type="button" aria-label={t("window.maximize")} onClick={() => void windowToggleMaximize()}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="5" y="5" width="14" height="14" rx="2" /></svg>
+          <button
+            className="win-btn"
+            type="button"
+            aria-label={t("window.maximize")}
+            onClick={() => void windowToggleMaximize()}
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+              <rect x="5" y="5" width="14" height="14" rx="2" />
+            </svg>
           </button>
-          <button className="win-btn is-close" type="button" aria-label={t("window.close")} onClick={() => void windowClose()}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round"><path d="m6 6 12 12M18 6 6 18" /></svg>
+          <button
+            className="win-btn is-close"
+            type="button"
+            aria-label={t("window.close")}
+            onClick={() => void windowClose()}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.9"
+              strokeLinecap="round"
+            >
+              <path d="m6 6 12 12M18 6 6 18" />
+            </svg>
           </button>
         </div>
       </header>
 
-      {view === "home" && (
-        <SocialLinks links={content.social[serverId] ?? []} t={t} />
-      )}
+      {view === "home" && <SocialLinks links={content.social[serverId] ?? []} t={t} />}
 
       {!settingsApi.booted ? (
         <div className="boot-screen" aria-busy="true">
@@ -563,7 +588,7 @@ export default function App() {
             activeServers={activeServers}
             states={game.states}
             progress={Object.fromEntries(
-              PROFILE_IDS.map((id) => [id, game.live[id]?.progress ?? 0])
+              PROFILE_IDS.map((id) => [id, game.live[id]?.progress ?? 0]),
             )}
             t={t}
             onSelect={selectGame}
@@ -675,7 +700,13 @@ export default function App() {
       {notice && (
         <div className="toast-stack" role="status" aria-live="polite">
           <div className={"toast" + (notice.error ? " is-error" : "")}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              aria-hidden="true"
+            >
               <path d="m5 12 4.5 4.5L19 7" />
             </svg>
             <div>
