@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { SERVER_LIST } from "../data";
 import { MOCK_BASE, MOCK_SERVERS } from "../fixtures";
 import {
@@ -9,6 +9,7 @@ import {
   gameVersion,
   ioStats,
   loadSettings,
+  resetMockState,
   resetSettings,
   saveAppearance,
   saveInstallRoot,
@@ -20,6 +21,10 @@ import {
 const GIB = 1024 ** 3;
 
 describe("ipc.mock settings", () => {
+  beforeEach(() => {
+    resetMockState();
+  });
+
   it("starts from the shared defaults", async () => {
     const settings = await loadSettings();
 
@@ -77,6 +82,11 @@ describe("ipc.mock settings", () => {
   });
 
   it("reset restores defaults but keeps install roots", async () => {
+    await setLanguage("en");
+    await saveWindowBehavior(false);
+    await saveAppearance(false, "custom", 10, 20, 80, "contain", false, false);
+    await saveInstallRoot("arknights", "E:\\Games\\YAYL\\Arknights_EN");
+
     const settings = await resetSettings();
 
     expect(settings.language).toBeNull();
@@ -115,7 +125,7 @@ describe("ipc.mock launcher data", () => {
 
   it("serves fixture download sizes and rejects unknown profiles", async () => {
     await expect(fetchDownloadBytes("arknights")).resolves.toBe(MOCK_SERVERS.arknights.size);
-    await expect(fetchDownloadBytes("arknights")).resolves.toBe(MOCK_SERVERS.arknights.size);
+    await expect(fetchDownloadBytes("stella")).resolves.toBe(MOCK_SERVERS.stella.size);
     await expect(fetchDownloadBytes("unknown")).rejects.toThrow("unknown server: unknown");
   });
 

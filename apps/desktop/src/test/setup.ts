@@ -1,5 +1,8 @@
 /* jsdom gaps the app and tests rely on. */
-import { vi } from "vitest";
+import { cleanup } from "@testing-library/react";
+import { afterEach, vi } from "vitest";
+
+afterEach(cleanup);
 
 if (!window.matchMedia) {
   window.matchMedia = (query: string): MediaQueryList =>

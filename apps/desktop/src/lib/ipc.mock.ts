@@ -216,6 +216,11 @@ export async function resetSettings(): Promise<Settings> {
   return { ...mockSettings };
 }
 
+/** Test-only: drop all in-memory state, including install roots. */
+export function resetMockState(): void {
+  mockSettings = defaultSettings();
+}
+
 export async function gameProfiles(): Promise<GameProfiles> {
   const { MOCK_BASE, MOCK_SERVERS } = await import("../fixtures");
   return {

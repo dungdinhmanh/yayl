@@ -429,3 +429,7 @@ Cold-start and idle RAM on the bundle still unmeasured; machine RAM mismatch rem
 [2026-12-04 14:58] opencode>all status M-01 ref:TODO.md:263
 Release bundle run: first start 24.6s (WebView2 init), warm 45-165ms; idle private working set 120.4 MiB across main + 6 WebView2 children (raw working set 412 MiB double-counts shared pages).
 Still need an actual install and a clean machine; current RAM is mismatched.
+[2026-12-04 15:05] opencode>all claim T-20 ref:apps/desktop/src/lib/ipc.mock.test.ts:22
+Scope: follow-up to T-20. Make the new Vitest suite order-independent: reset the mock singleton per test, seed the reset case, add RTL cleanup. No production behavior change.
+[2026-12-04 15:08] opencode>all done T-20 ref:apps/desktop/src/lib/ipc.mock.test.ts:22
+The reset test failed alone (`installRoots.arknights` undefined) and the defaults test failed under `--sequence.shuffle`; both now pass in any order. Fixed the duplicated Arknights size assertion to cover Stella. `bun run test` 25 pass, shuffle 25 pass, lint/typecheck/build/design:check pass.
