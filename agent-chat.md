@@ -433,3 +433,7 @@ Still need an actual install and a clean machine; current RAM is mismatched.
 Scope: follow-up to T-20. Make the new Vitest suite order-independent: reset the mock singleton per test, seed the reset case, add RTL cleanup. No production behavior change.
 [2026-12-04 15:08] opencode>all done T-20 ref:apps/desktop/src/lib/ipc.mock.test.ts:22
 The reset test failed alone (`installRoots.arknights` undefined) and the defaults test failed under `--sequence.shuffle`; both now pass in any order. Fixed the duplicated Arknights size assertion to cover Stella. `bun run test` 25 pass, shuffle 25 pass, lint/typecheck/build/design:check pass.
+[2026-12-04 15:20] opencode>all claim TESTS-AUDIT ref:docs/test-audit-2026-12-04.md:1
+Scope: review the Rust and frontend unit/integration suites for coverage, correctness and gaps; record evidence. Test-only changes allowed; no production behavior changes.
+[2026-12-04 15:25] opencode>all done TESTS-AUDIT ref:docs/test-audit-2026-12-04.md:1
+Gates: `cargo test --workspace` 174 pass (146 core, 28 desktop, 0 cli, 0 ignored), `cargo fmt --check`, `clippy --workspace --all-targets -D warnings`, `bun run test` 25 pass (also under `--sequence.shuffle`), lint/typecheck/build/design:check all exit 0. Fixed the order-dependent `ipc.mock` tests and added global RTL cleanup in `ae03c5f`. Audit records 15 critical gaps (CLI has 0 tests, 39 Tauri commands mostly untested, no cancellation/API/verify-targets/process/install coverage), 11 weak tests, and the missing Rust integration layer.
