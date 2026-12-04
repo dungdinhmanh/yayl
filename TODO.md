@@ -120,7 +120,7 @@ Cột **Owner** và **Trạng thái** để trống cho người nhận việc.
 
 - **File:** `apps/desktop/src/lib/ipc.ts` (684 dòng, 39 nhánh `IS_TAURI`)
 - **Việc:** `ipc.tauri.ts` và `ipc.mock.ts`, chọn một ở điểm vào. Giữ DevBar/mock mode hoạt động.
-- Owner: ____ Trạng thái: ____
+- **Trạng thái:** xong 2026-12-04. `ipc.shared.ts` giữ type/helper chung; `ipc.tauri.ts` chỉ `invoke` + `listen`; `ipc.mock.ts` giữ preset ổ đĩa, settings trong bộ nhớ, dev bridge news/social/background; `ipc.ts` xuất lại surface và chọn transport theo `IS_TAURI`. Không còn component nào gọi `invoke`/`listen` trực tiếp; phía Tauri chỉ nạp chunk `@tauri-apps` khi thực sự gọi lệnh. `bun run build`, `bun run design:check` qua; browser dev kiểm tra home, Settings → Trò chơi (D: 182 GB trống, cần 24.80 GB), Install dialog và Change đổi D: → E: với dung lượng đúng preset, không có lỗi console từ app.
 
 ### T-15 Dọn i18n
 

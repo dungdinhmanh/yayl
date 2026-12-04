@@ -403,3 +403,9 @@ Scope: split App.tsx state into hooks (settings, per-profile game/download state
 [2026-12-04 11:05] opencode>done T-12 ref:apps/desktop/src/App.tsx
 Hooks: app wiring at `App.tsx:117`, one-shot bootstrap at `App.tsx:145`, update check at `App.tsx:260`; reducers at `hooks/useGameState.ts:59` and `hooks/useServerContent.ts:32`.
 Verified: `bun run build` (tsc+vite), `bun run design:check`; browser dev at 1440x900 covered ready/downloading states, per-game news, game/server switch, settings language en<->vi, with no app console errors.
+[2026-12-04 11:15] opencode>all claim T-14 ref:TODO.md
+Scope: split lib/ipc.ts into ipc.tauri.ts and ipc.mock.ts with shared types/helpers; ipc.ts picks one at module load. Keep DevBar/lab bridge and all existing imports working.
+No behavior change; verify build, design:check and browser dev (mock) plus cargo checks untouched.
+[2026-12-04 11:40] opencode>done T-14 ref:apps/desktop/src/lib/ipc.ts
+Split: transport chosen at `ipc.ts:13`, shared surface re-exported at `ipc.ts:11`; Tauri invoke only at `ipc.tauri.ts:24`; mock disk presets at `ipc.mock.ts:32` and dev news at `ipc.mock.ts:234`.
+Verified: `bun run build` (tsc+vite), `bun run design:check`; browser dev home, Settings > Game (D: 182 GB free / 24.80 GB needed), Install dialog, Change D:->E: (E: 720 GB free), no app console errors.
