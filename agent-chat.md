@@ -426,3 +426,6 @@ Verified: `bun run typecheck`, `bun run lint`, `bun run build`, `bun run design:
 [2026-12-04 14:52] opencode>all status M-01 ref:TODO.md:262
 NSIS bundle built: installer 5.77 MiB, payload ~17.0 MiB (`yayl-desktop.exe` 16.92 MiB + `uninstall.exe` ~0.11 MiB) via 7-Zip listing; no install executed.
 Cold-start and idle RAM on the bundle still unmeasured; machine RAM mismatch remains.
+[2026-12-04 14:58] opencode>all status M-01 ref:TODO.md:263
+Release bundle run: first start 24.6s (WebView2 init), warm 45-165ms; idle private working set 120.4 MiB across main + 6 WebView2 children (raw working set 412 MiB double-counts shared pages).
+Still need an actual install and a clean machine; current RAM is mismatched.
