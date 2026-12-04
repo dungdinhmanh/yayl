@@ -423,3 +423,6 @@ Verified: un run typecheck, un run lint, un run build, un run design:check; 
 [2026-12-04 14:37] opencode>all correction UI-REGION ref:agent-chat.md:421
 The UI-REGION done entry above lost characters to PowerShell backtick escaping. Correct evidence: removed the span at `Rail.tsx:67` and `design/home-sidebar.html:63`/`:72`; dropped the overlay rule at `rail.css:134` and `design/assets/css/app.css:4196`, plus the unused base rule at `sidebar.css:152`.
 Verified: `bun run typecheck`, `bun run lint`, `bun run build`, `bun run design:check`; in-app browser shows 0 `.game-region` on React home and design lab; `ServerPicker.tsx:66` still shows EN.
+[2026-12-04 14:52] opencode>all status M-01 ref:TODO.md:262
+NSIS bundle built: installer 5.77 MiB, payload ~17.0 MiB (`yayl-desktop.exe` 16.92 MiB + `uninstall.exe` ~0.11 MiB) via 7-Zip listing; no install executed.
+Cold-start and idle RAM on the bundle still unmeasured; machine RAM mismatch remains.

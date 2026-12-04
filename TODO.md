@@ -259,6 +259,7 @@ Ghi chú reverse-engineering launcher Wuthering Waves: kiến trúc `3.1.0.1` (.
 
 Đo trên bản build Windows: installer ≤ 15 MB, cài đặt ≤ 40 MB, RAM nhàn rỗi ≤ 120 MB, khởi động nguội ≤ 1,5 giây (theo AGENTS.md). Ghi số đo vào docs.
 - **Trạng thái 2026-11-28: đo một phần, chưa đóng.** `cargo build --release -p yayl-desktop` xong (15m54s), binary **14.9 MB** — riêng binary đã gần ngưỡng installer 15 MB. `bun run tauri build` timeout 2 lần (30' và 40'), không tạo bundle nên **chưa có số installer/cài đặt**. Số tham khảo từ binary release (WebView hiện trang lỗi localhost): RAM working set **26.3 MB**, private ~**5 MB**; cold-start lần đầu **24.6s**, các lần sau **63ms**. Máy có 2 thanh RAM khác thông số → không đại diện target ≤1.5s; cần đo lại trên bundle đóng gói thật, máy sạch.
+- **Trạng thái 2026-12-04: có bundle NSIS.** `bun run tauri build --bundles nsis` xong (cargo release 11m45s); installer **5.77 MiB** (`target/release/bundle/nsis/YAYL_0.1.0_x64-setup.exe`), đạt ngưỡng ≤15 MB. Payload giải nén bằng 7-Zip: `yayl-desktop.exe` **16.92 MiB** + `uninstall.exe` ~**0.11 MiB**, tổng ~**17.0 MiB** — đạt ngưỡng cài đặt ≤40 MB (số payload, chưa cài thật). Còn thiếu cold-start/RAM idle trên bundle; máy vẫn lệch RAM.
 
 ---
 
