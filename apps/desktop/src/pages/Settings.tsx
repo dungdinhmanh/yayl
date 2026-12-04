@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { GAMES, type GameId, type GameState } from "../data";
-import type { Lang } from "../App";
+import type { Lang } from "../types";
 import Select from "../components/Select";
 import {
   appInfo,

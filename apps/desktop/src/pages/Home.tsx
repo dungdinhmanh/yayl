@@ -7,7 +7,7 @@ import BubbleProgress from "../components/BubbleProgress";
 import DownloadBadge from "../components/DownloadBadge";
 import DownloadMonitor from "../components/DownloadMonitor";
 import { fileUrl, isTauri, type NewsFeed, type PlaytimeEntry } from "../lib/ipc";
-import type { Lang } from "../App";
+import type { Lang } from "../types";
 
 interface Props {
   gameId: GameId;

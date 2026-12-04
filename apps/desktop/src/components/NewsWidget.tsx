@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { isTauri, openExternal, type NewsFeed } from "../lib/ipc";
-import type { Lang } from "../App";
+import type { Lang } from "../types";
 
 interface Props {
   lang: Lang;

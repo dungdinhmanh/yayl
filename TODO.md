@@ -108,7 +108,7 @@ Cột **Owner** và **Trạng thái** để trống cho người nhận việc.
 
 - **File:** `apps/desktop/src/App.tsx` (858 dòng, >12 `useState`, 6 `useEffect`)
 - **Việc:** tách custom hook theo nhóm (download, settings, news, update check), dùng `useReducer` cho state có chuyển trạng thái liên quan. Chỉ xét Zustand nếu state thật sự dùng chung rộng và khó đồng bộ.
-- Owner: ____ Trạng thái: ____
+- **Trạng thái:** xong 2026-12-04. `App.tsx` 1068 → 692 dòng (phần lớn còn lại là JSX). Hook mới: `useSettings` (settings/lang/ready), `useGameState` (reducer states/roots/live/errors/versions + event download/exit), `useServerContent` (reducer news/social/backgrounds/playtimes/samples + fetch/online), `useCustomBackground` (probe + cache), `useUpdateCheck`. `bun run build`, `bun run design:check` qua; browser dev 1440×900 kiểm tra state ready/downloading, đổi game/server, settings đổi ngôn ngữ en↔vi, không có lỗi console từ app.
 
 ### T-13 Sinh type IPC từ Rust
 

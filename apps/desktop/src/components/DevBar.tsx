@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { GAMES, STATE_META, type GameId, type GameState } from "../data";
-import type { Lang } from "../App";
+import type { Lang } from "../types";
 
 const DEV_STATES = (Object.keys(STATE_META) as GameState[]).filter((state) => state !== "complete");
 

@@ -2,15 +2,11 @@ import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState }
 import type { CSSProperties } from "react";
 import {
   GAMES,
-  SERVERS,
   SERVER_LIST,
-  STATE_META,
-  defaultServerId,
   serverOf,
   type GameId,
   type GameState,
 } from "./data";
-import type { MockGame } from "./fixtures";
 import { I18N } from "./i18n";
 import Rail from "./components/Rail";
 import Home from "./pages/Home";
@@ -19,29 +15,19 @@ import ConfirmDialog from "./components/ConfirmDialog";
 import InstallDialog from "./components/InstallDialog";
 import SocialLinks from "./components/SocialLinks";
 import {
-  backgroundCacheBytes,
   backgroundIsVideo,
-  backgroundSrc,
   cancelDownload,
   createShortcut,
   defaultInstallRoot,
-  defaultSettings,
   discardDownload,
   downloadStatus,
-  fetchBackground,
-  fetchNews,
   fetchPlaytime,
-  fetchSocial,
   forceQuitGame,
   gameVersion,
   isTauri,
   launchGame,
-  loadSettings,
-  onDownloadProgress,
-  onGameExit,
   openInstallFolder,
   repairGame,
-  saveBackgroundCache,
   saveInstallRoot,
   startDownload,
   verifyGame,
@@ -49,14 +35,17 @@ import {
   windowMinimize,
   windowToggleMaximize,
   type BackgroundFit,
-  type DownloadProgress,
-  type DownloadSnapshot,
   type GameVersion,
-  type NewsFeed,
   type PlaytimeEntry,
   type Settings,
-  type SocialLink,
 } from "./lib/ipc";
+import { queryGame, queryServer, queryState } from "./query";
+import type { Notice } from "./types";
+import { useCustomBackground } from "./hooks/useCustomBackground";
+import { liveFromSnapshot, useGameState } from "./hooks/useGameState";
+import { useServerContent } from "./hooks/useServerContent";
+import { useSettings } from "./hooks/useSettings";
+import { useUpdateCheck } from "./hooks/useUpdateCheck";
 
 const SettingsPage = lazy(() => import("./pages/Settings"));
 
@@ -69,108 +58,8 @@ function customObjectFit(fit: BackgroundFit): CSSProperties["objectFit"] {
   return "cover";
 }
 
-export type Lang = "vi" | "en";
-
 const GAME_IDS = Object.keys(GAMES) as GameId[];
 const PROFILE_IDS = SERVER_LIST.map((server) => server.id);
-const QUERY = new URLSearchParams(window.location.search);
-
-function queryGame(): GameId {
-  const value = QUERY.get("game") as GameId | null;
-  return value && GAME_IDS.includes(value) ? value : "arknights";
-}
-
-function queryServer(gameId: GameId): string {
-  const value = QUERY.get("server");
-  if (value && SERVERS[gameId].some((server) => server.id === value)) return value;
-  return defaultServerId(gameId);
-}
-
-function queryState(): GameState | null {
-  const value = QUERY.get("state") as GameState | null;
-  return value && value in STATE_META ? (value as GameState) : null;
-}
-
-function queryLang(): Lang {
-  return QUERY.get("lang") === "en" ? "en" : "vi";
-}
-
-type LiveDownload = {
-  state: GameState;
-  progress: number;
-  bytesDone: number;
-  bytesTotal: number;
-  speed: number;
-  filesDone: number;
-  filesTotal: number;
-  version: string;
-  code?: string;
-};
-
-function percentOf(done: number, total: number): number {
-  if (total <= 0) return 0;
-  return Math.min(100, Math.max(0, (done / total) * 100));
-}
-
-function stateFromSnapshot(snapshot: DownloadSnapshot): GameState {
-  if (snapshot.installed || snapshot.state === "completed") return "ready";
-  switch (snapshot.state) {
-    case "paused":
-      return "paused";
-    case "failed":
-      return "error";
-    case "verifying":
-      return snapshot.active ? "verifying" : "paused";
-    case "running":
-      return snapshot.active ? "downloading" : "paused";
-    case "pending":
-      return snapshot.bytesDone > 0 ? "paused" : "install";
-  }
-}
-
-function liveFromSnapshot(snapshot: DownloadSnapshot): LiveDownload {
-  return {
-    state: stateFromSnapshot(snapshot),
-    progress: percentOf(snapshot.bytesDone, snapshot.bytesTotal),
-    bytesDone: snapshot.bytesDone,
-    bytesTotal: snapshot.bytesTotal,
-    speed: 0,
-    filesDone: snapshot.filesDone,
-    filesTotal: snapshot.filesTotal,
-    version: snapshot.version,
-  };
-}
-
-function stateFromPhase(phase: DownloadProgress["phase"]): GameState {
-  switch (phase) {
-    case "preparing":
-    case "downloading":
-    case "committing":
-      return "downloading";
-    case "verifying":
-      return "verifying";
-    case "done":
-      return "ready";
-    case "paused":
-      return "paused";
-    case "failed":
-      return "error";
-  }
-}
-
-function liveFromProgress(progress: DownloadProgress): LiveDownload {
-  return {
-    state: stateFromPhase(progress.phase),
-    progress: percentOf(progress.downloaded, progress.downloadTotal),
-    bytesDone: progress.downloaded,
-    bytesTotal: progress.downloadTotal,
-    speed: progress.bytesPerSec,
-    filesDone: progress.filesDone,
-    filesTotal: progress.filesTotal,
-    version: "",
-    code: progress.code,
-  };
-}
 
 function errorCode(error: unknown): string {
   if (typeof error === "object" && error !== null && "code" in error) {
@@ -218,85 +107,75 @@ export default function App() {
   const [gameId, setGameId] = useState<GameId>(queryGame);
   const [activeServers, setActiveServers] = useState<Record<GameId, string>>(initialActiveServers);
   const [serverId, setServerId] = useState<string>(() => queryServer(queryGame()));
-  const [states, setStates] = useState<Record<string, GameState>>(initialStateMap);
-  const [roots, setRoots] = useState<Record<string, string>>(initialRoots);
-  const [live, setLive] = useState<Partial<Record<string, LiveDownload>>>({});
-  const [errors, setErrors] = useState<Partial<Record<string, string>>>({});
-  const [lang, setLang] = useState<Lang>(queryLang);
   const [installOpen, setInstallOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [view, setView] = useState<View>("home");
-  const [settings, setSettings] = useState<Settings>(defaultSettings);
-  const [playtimes, setPlaytimes] = useState<Partial<Record<string, PlaytimeEntry>>>({});
-  const [news, setNews] = useState<Partial<Record<string, NewsFeed | null>>>({});
-  const [social, setSocial] = useState<Partial<Record<string, SocialLink[]>>>({});
-  const [backgrounds, setBackgrounds] = useState<Partial<Record<string, string | null>>>({});
-  const [customSrc, setCustomSrc] = useState<string | null>(null);
-  const [failedSource, setFailedSource] = useState<string | null>(null);
-  const customSource = settings.backgroundSource ?? settings.backgroundPath;
-  const customFallback = customSource !== null && failedSource === customSource;
-  const customActive = customFallback ? settings.backgroundPath : customSource;
-  const custom = settings.background === "custom" && customSrc !== null;
-  const [versions, setVersions] = useState<Partial<Record<string, GameVersion>>>({});
-  const [samples, setSamples] = useState<Partial<Record<GameId, MockGame>>>({});
-  const [booted, setBooted] = useState(() => !isTauri());
-  const [notice, setNotice] = useState<{ title: string; text: string; error?: boolean } | null>(
-    null
+  const [notice, setNotice] = useState<Notice | null>(null);
+
+  const settingsApi = useSettings();
+  const content = useServerContent(serverId, settingsApi.ready);
+  const game = useGameState(
+    PROFILE_IDS,
+    { states: initialStateMap(), roots: initialRoots() },
+    (event) => {
+      content.setPlaytime(event.game, {
+        seconds: event.totalSeconds,
+        lastPlayed: event.lastPlayed,
+      });
+    }
   );
 
-  const state = states[serverId] ?? "install";
+  const { settings, lang } = settingsApi;
+  const state = game.states[serverId] ?? "install";
 
-  const setState = (next: GameState) => {
-    setStates((current) => ({ ...current, [serverId]: next }));
+  const applySettings = (next: Settings) => {
+    settingsApi.applySettings(next);
+    game.applyRoots(next.installRoots);
   };
 
+  const backgrounds = content.backgrounds;
+  const { customSrc, customActive, custom, customFallback, customFailed } = useCustomBackground(
+    settings,
+    applySettings
+  );
+
   // Load settings before the first paint; download state can arrive later.
+  const bootstrapped = useRef(false);
   useEffect(() => {
+    if (!settingsApi.ready || bootstrapped.current) return;
+    bootstrapped.current = true;
     let active = true;
 
     void (async () => {
-      let loaded: Settings;
-      try {
-        loaded = await loadSettings();
-      } catch (error) {
-        console.error("[YAYL] cannot load settings", error);
-        loaded = defaultSettings();
-      }
-      if (!active) return;
-
-      setSettings(loaded);
-      if (loaded.language === "vi" || loaded.language === "en") {
-        setLang(loaded.language);
-      }
-      setBooted(true);
-
       if (!isTauri()) {
         /* Browser-lab samples are a separate chunk, never loaded in the app. */
         const { MOCK_GAMES, MOCK_SERVERS } = await import("./fixtures");
-        setSamples(MOCK_GAMES);
+        if (!active) return;
+        content.setSamples(MOCK_GAMES);
         const nextRoots: Record<string, string> = {};
         for (const profile of SERVER_LIST) {
-          nextRoots[profile.id] = loaded.installRoots[profile.id] || MOCK_SERVERS[profile.id]?.path || "";
+          nextRoots[profile.id] =
+            settings.installRoots[profile.id] || MOCK_SERVERS[profile.id]?.path || "";
         }
-        setRoots(nextRoots);
+        game.mergeRoots(nextRoots);
         return;
       }
 
       const nextRoots: Record<string, string> = {};
       const nextStates: Partial<Record<string, GameState>> = {};
-      const nextLive: Partial<Record<string, LiveDownload>> = {};
+      const nextLive: Partial<Record<string, ReturnType<typeof liveFromSnapshot>>> = {};
       const nextVersions: Partial<Record<string, GameVersion>> = {};
 
       await Promise.all(
         PROFILE_IDS.map(async (id) => {
           try {
-            const root = loaded.installRoots[id] || (await defaultInstallRoot(id));
+            const root = settings.installRoots[id] || (await defaultInstallRoot(id));
             nextRoots[id] = root;
             const snapshot = await downloadStatus(id, root);
             if (!snapshot) return;
-            const view = liveFromSnapshot(snapshot);
-            nextLive[id] = view;
-            let nextState = view.state;
+            const liveView = liveFromSnapshot(snapshot);
+            nextLive[id] = liveView;
+            let nextState = liveView.state;
             if (nextState === "ready") {
               try {
                 const info = await gameVersion(id);
@@ -328,206 +207,29 @@ export default function App() {
       );
 
       if (!active) return;
-      setRoots(nextRoots);
-      setPlaytimes(nextPlaytimes);
-      setLive((current) => ({ ...current, ...nextLive }));
-      setVersions(nextVersions);
-      setStates((current) => {
-        const merged: Record<string, GameState> = {
-          ...current,
-          ...(nextStates as Record<string, GameState>),
-        };
-        const forced = queryState();
-        if (forced) merged[queryServer(queryGame())] = forced;
-        return merged;
+      game.hydrate({
+        roots: nextRoots,
+        states: nextStates as Record<string, GameState>,
+        live: nextLive,
+        versions: nextVersions,
       });
+      content.hydrate({ playtimes: nextPlaytimes });
+      const forced = queryState();
+      if (forced) game.setState(queryServer(queryGame()), forced);
     })().catch((error: unknown) => {
       console.error("[YAYL] bootstrap failed", error);
-      if (active) setBooted(true);
     });
 
     return () => {
       active = false;
     };
-  }, []);
-
-  // Progress events are the only live download state; the backend caps them at 4 Hz.
-  useEffect(() => {
-    let active = true;
-    let unlisten: (() => void) | undefined;
-
-    void onDownloadProgress((progress) => {
-      const id = progress.game;
-      if (!PROFILE_IDS.includes(id)) return;
-
-      const view = liveFromProgress(progress);
-      setLive((current) => ({ ...current, [id]: view }));
-      setStates((current) => ({ ...current, [id]: view.state }));
-      setErrors((current) => {
-        if (progress.phase === "failed" && progress.code) {
-          return { ...current, [id]: progress.code };
-        }
-        const next = { ...current };
-        delete next[id];
-        return next;
-      });
-
-      if (progress.phase === "done") {
-        void gameVersion(id)
-          .then((info) => {
-            setVersions((current) => ({ ...current, [id]: info }));
-            setStates((current) =>
-              current[id] === "ready" && info.updateAvailable
-                ? { ...current, [id]: "update" }
-                : current
-            );
-          })
-          .catch((error: unknown) => {
-            console.error(`[YAYL] cannot check ${id} version`, error);
-          });
-      }
-    }).then((stop) => {
-      if (active) unlisten = stop;
-      else stop();
-    });
-
-    return () => {
-      active = false;
-      unlisten?.();
-    };
-  }, []);
-
-  // The backend reports the finished session after the game process exits.
-  useEffect(() => {
-    let active = true;
-    let unlisten: (() => void) | undefined;
-
-    void onGameExit((event) => {
-      const id = event.game;
-      if (!PROFILE_IDS.includes(id)) return;
-      setPlaytimes((current) => ({
-        ...current,
-        [id]: { seconds: event.totalSeconds, lastPlayed: event.lastPlayed },
-      }));
-      setStates((current) => ({ ...current, [id]: "ready" }));
-    }).then((stop) => {
-      if (active) unlisten = stop;
-      else stop();
-    });
-
-    return () => {
-      active = false;
-      unlisten?.();
-    };
-  }, []);
+  }, [settingsApi.ready]);
 
   useEffect(() => {
     if (!notice) return;
     const timer = window.setTimeout(() => setNotice(null), 4200);
     return () => window.clearTimeout(timer);
   }, [notice]);
-
-  // News is fetched per server profile and cached; the lab uses the Vite bridge.
-  useEffect(() => {
-    if (!booted || news[serverId] !== undefined) return;
-    let active = true;
-    void fetchNews(serverId)
-      .then((feed) => {
-        if (active) setNews((current) => ({ ...current, [serverId]: feed }));
-      })
-      .catch((error: unknown) => {
-        console.error(`[YAYL] cannot load ${serverId} news`, error);
-        if (active) setNews((current) => ({ ...current, [serverId]: null }));
-      });
-    return () => {
-      active = false;
-    };
-  }, [serverId, booted, news]);
-
-  // Social channels are cached; a failure hides the cluster.
-  useEffect(() => {
-    if (!booted || social[serverId] !== undefined) return;
-    let active = true;
-    void fetchSocial(serverId)
-      .then((links) => {
-        if (active) setSocial((current) => ({ ...current, [serverId]: links }));
-      })
-      .catch((error: unknown) => {
-        console.error(`[YAYL] cannot load ${serverId} social links`, error);
-        if (active) setSocial((current) => ({ ...current, [serverId]: [] }));
-      });
-    return () => {
-      active = false;
-    };
-  }, [serverId, booted, social]);
-
-  // Background art is verified and cached; `null` keeps the bundled image.
-  useEffect(() => {
-    if (!booted || backgrounds[serverId] !== undefined) return;
-    let active = true;
-    void fetchBackground(serverId)
-      .then((source) => {
-        if (active) setBackgrounds((current) => ({ ...current, [serverId]: source }));
-      })
-      .catch((error: unknown) => {
-        console.error(`[YAYL] cannot load ${serverId} background`, error);
-        if (active) setBackgrounds((current) => ({ ...current, [serverId]: null }));
-      });
-    return () => {
-      active = false;
-    };
-  }, [serverId, booted, backgrounds]);
-
-  // A cached feed paints offline; when the network returns, fetch again.
-  useEffect(() => {
-    const refresh = () => {
-      setNews((current) => ({ ...current, [serverId]: undefined }));
-      setSocial((current) => ({ ...current, [serverId]: undefined }));
-      setBackgrounds((current) => ({ ...current, [serverId]: undefined }));
-    };
-    window.addEventListener("online", refresh);
-    return () => window.removeEventListener("online", refresh);
-  }, [serverId]);
-
-  // Custom media uses the picked file first; the cache copy is the fallback.
-  const customFailed = () => {
-    setCustomSrc(null);
-    if (settings.backgroundPath && settings.backgroundPath !== customActive) {
-      setFailedSource(customSource);
-    }
-  };
-
-  useEffect(() => {
-    if (!customActive) {
-      setCustomSrc(null);
-      return;
-    }
-    let active = true;
-    void backgroundSrc(customActive)
-      .then((src) => {
-        if (!active) return;
-        if (backgroundIsVideo(customActive)) {
-          setCustomSrc(src);
-          return;
-        }
-        // Probe images so a missing source falls back before it paints.
-        const probe = new Image();
-        probe.onload = () => {
-          if (active) setCustomSrc(src);
-        };
-        probe.onerror = () => {
-          if (active) customFailed();
-        };
-        probe.src = src;
-      })
-      .catch((error: unknown) => {
-        console.error("[YAYL] cannot load custom background", error);
-        if (active) customFailed();
-      });
-    return () => {
-      active = false;
-    };
-  }, [customActive, customFallback, customSource, settings.backgroundPath]);
 
   // Layout effect so the root attributes are in place before paint.
   useLayoutEffect(() => {
@@ -553,50 +255,15 @@ export default function App() {
     };
   }, [lang]);
 
-  const applySettings = (next: Settings) => {
-    setSettings(next);
-    if (next.language === "vi" || next.language === "en") setLang(next.language);
-    setRoots((current) => {
-      let merged = current;
-      for (const profile of SERVER_LIST) {
-        const path = next.installRoots[profile.id];
-        if (!path || path === current[profile.id]) continue;
-        if (merged === current) merged = { ...current };
-        merged[profile.id] = path;
-      }
-      return merged;
-    });
+  const checkUpdate = useUpdateCheck(serverId, t, game.setVersion, setNotice);
+
+  const setState = (next: GameState) => {
+    game.setState(serverId, next);
   };
 
-  /* The fallback copy is a downscaled JPEG. Rebuild it when it is missing
-     (this also replaces the full-size copies older builds wrote), using the
-     file the window is already showing. Lab runs skip the whole path. */
-  const sourceRef = useRef<string | null>(null);
-  sourceRef.current = settings.backgroundSource;
-  const cacheBuilt = useRef<string | null>(null);
-
-  useEffect(() => {
-    if (!isTauri() || settings.background !== "custom") return;
-    const source = settings.backgroundSource;
-    if (!source || cacheBuilt.current === source) return;
-    cacheBuilt.current = source;
-    void (async () => {
-      const cached = await backgroundCacheBytes();
-      // Mirrors `background::MAX_LIGHT_BYTES`; anything bigger is a legacy copy.
-      if (cached > 0 && cached <= 4 * 1024 * 1024) return;
-      const { renderLightBackdrop } = await import("./lib/backdrop");
-      const bytes = await renderLightBackdrop(source, backgroundIsVideo(source));
-      if (!bytes || sourceRef.current !== source) return;
-      const next = await saveBackgroundCache(bytes);
-      if (sourceRef.current === source) applySettings(next);
-    })().catch((error: unknown) => {
-      console.error("[YAYL] cannot store the backdrop cache", error);
-    });
-  }, [settings.background, settings.backgroundSource]);
-
   const rememberRoot = (id: string, path: string) => {
-    setRoots((current) => ({ ...current, [id]: path }));
-    setSettings((current) => ({
+    game.setRoot(id, path);
+    settingsApi.setSettings((current) => ({
       ...current,
       installRoots: { ...current.installRoots, [id]: path },
     }));
@@ -614,31 +281,6 @@ export default function App() {
     setActiveServers((current) => ({ ...current, [target.gameId]: id }));
     setServerId(id);
     setGameId(target.gameId);
-  };
-
-  const checkUpdate = () => {
-    void gameVersion(serverId)
-      .then((info) => {
-        setVersions((current) => ({ ...current, [serverId]: info }));
-        if (info.updateAvailable) {
-          setNotice({
-            title: t("home.toast.update.available.title"),
-            text: t("home.toast.update.available.text", { version: info.latest ?? "" }),
-          });
-        } else {
-          setNotice({
-            title: t("home.toast.update.current.title"),
-            text: t("home.toast.update.current.text"),
-          });
-        }
-      })
-      .catch(() => {
-        setNotice({
-          title: t("home.toast.update.failed.title"),
-          text: t("home.toast.update.failed.text"),
-          error: true,
-        });
-      });
   };
 
   const addShortcut = () => {
@@ -684,7 +326,7 @@ export default function App() {
   };
 
   const locate = () => {
-    void openInstallFolder(serverId, roots[serverId]).catch((error: unknown) => {
+    void openInstallFolder(serverId, game.roots[serverId]).catch((error: unknown) => {
       console.error("[YAYL] cannot open install folder", error);
     });
   };
@@ -696,49 +338,41 @@ export default function App() {
       window.setTimeout(() => setState("ready"), 4000);
       return;
     }
-    setErrors((current) => {
-      const next = { ...current };
-      delete next[serverId];
-      return next;
-    });
+    game.clearError(serverId);
     void launchGame(serverId)
       .then((started) => {
         if (started) setState("running");
       })
       .catch((error: unknown) => {
         console.error("[YAYL] cannot launch game", error);
-        setErrors((current) => ({ ...current, [serverId]: errorCode(error) }));
+        game.setError(serverId, errorCode(error));
       });
   };
 
   const check = (repair: boolean) => {
     const id = serverId;
-    setState("verifying");
-    setErrors((current) => {
-      const next = { ...current };
-      delete next[id];
-      return next;
-    });
+    game.setState(id, "verifying");
+    game.clearError(id);
 
     const action = repair ? repairGame : verifyGame;
-    void action(id, roots[id])
+    void action(id, game.roots[id])
       .then((report) => {
         if (!report) {
           // The lab has no verifier.
-          window.setTimeout(() => setStates((current) => ({ ...current, [id]: "ready" })), 1200);
+          window.setTimeout(() => game.setState(id, "ready"), 1200);
           return;
         }
         if (report.issues.length > 0) {
-          setErrors((current) => ({ ...current, [id]: "checksum" }));
-          setStates((current) => ({ ...current, [id]: "error" }));
+          game.setError(id, "checksum");
+          game.setState(id, "error");
         } else {
-          setStates((current) => ({ ...current, [id]: "ready" }));
+          game.setState(id, "ready");
         }
       })
       .catch((error: unknown) => {
         console.error("[YAYL] cannot check install", error);
-        setErrors((current) => ({ ...current, [id]: errorCode(error) }));
-        setStates((current) => ({ ...current, [id]: "error" }));
+        game.setError(id, errorCode(error));
+        game.setState(id, "error");
       });
   };
 
@@ -751,40 +385,28 @@ export default function App() {
   const confirmInstall = async (path: string) => {
     setInstallOpen(false);
     rememberRoot(serverId, path);
-    setErrors((current) => {
-      const next = { ...current };
-      delete next[serverId];
-      return next;
-    });
-    setState("downloading");
+    game.clearError(serverId);
+    game.setState(serverId, "downloading");
 
     try {
       await saveInstallRoot(serverId, path);
       await startDownload(serverId, path);
     } catch (error) {
-      setState("error");
-      setErrors((current) => ({ ...current, [serverId]: errorCode(error) }));
+      game.setState(serverId, "error");
+      game.setError(serverId, errorCode(error));
     }
   };
 
   const discard = async () => {
     setCancelOpen(false);
     try {
-      await discardDownload(serverId, roots[serverId]);
-      setLive((current) => {
-        const next = { ...current };
-        delete next[serverId];
-        return next;
-      });
-      setErrors((current) => {
-        const next = { ...current };
-        delete next[serverId];
-        return next;
-      });
-      setState("install");
+      await discardDownload(serverId, game.roots[serverId]);
+      game.clearLive(serverId);
+      game.clearError(serverId);
+      game.setState(serverId, "install");
     } catch (error) {
-      setState("error");
-      setErrors((current) => ({ ...current, [serverId]: errorCode(error) }));
+      game.setState(serverId, "error");
+      game.setError(serverId, errorCode(error));
     }
   };
 
@@ -795,22 +417,22 @@ export default function App() {
       return;
     }
 
-    setState("paused");
+    game.setState(serverId, "paused");
     try {
       await cancelDownload(serverId);
     } catch (error) {
-      setState("error");
-      setErrors((current) => ({ ...current, [serverId]: errorCode(error) }));
+      game.setState(serverId, "error");
+      game.setError(serverId, errorCode(error));
     }
   };
 
   const resume = async () => {
-    setState("downloading");
+    game.setState(serverId, "downloading");
     try {
-      await startDownload(serverId, roots[serverId]);
+      await startDownload(serverId, game.roots[serverId]);
     } catch (error) {
-      setState("error");
-      setErrors((current) => ({ ...current, [serverId]: errorCode(error) }));
+      game.setState(serverId, "error");
+      game.setError(serverId, errorCode(error));
     }
   };
 
@@ -883,7 +505,7 @@ export default function App() {
               onError={(event) => {
                 if (backgrounds[serverId]) {
                   // A verified cache file can still disappear; fall back once.
-                  setBackgrounds((current) => ({ ...current, [serverId]: null }));
+                  content.setBackground(serverId, null);
                   return;
                 }
                 event.currentTarget.classList.add("is-missing");
@@ -926,10 +548,10 @@ export default function App() {
       </header>
 
       {view === "home" && (
-        <SocialLinks links={social[serverId] ?? []} t={t} />
+        <SocialLinks links={content.social[serverId] ?? []} t={t} />
       )}
 
-      {!booted ? (
+      {!settingsApi.booted ? (
         <div className="boot-screen" aria-busy="true">
           <BootMark />
         </div>
@@ -939,9 +561,9 @@ export default function App() {
             gameId={gameId}
             view={view}
             activeServers={activeServers}
-            states={states}
+            states={game.states}
             progress={Object.fromEntries(
-              PROFILE_IDS.map((id) => [id, live[id]?.progress ?? 0])
+              PROFILE_IDS.map((id) => [id, game.live[id]?.progress ?? 0])
             )}
             t={t}
             onSelect={selectGame}
@@ -961,12 +583,12 @@ export default function App() {
                     serverId={serverId}
                     gameId={gameId}
                     settings={settings}
-                    roots={roots}
-                    states={states}
+                    roots={game.roots}
+                    states={game.states}
                     t={t}
                     backgroundFallback={customFallback}
                     onSettings={applySettings}
-                    onLang={setLang}
+                    onLang={settingsApi.setLang}
                     onRoot={rememberRoot}
                   />
                 </Suspense>
@@ -977,22 +599,22 @@ export default function App() {
                   state={state}
                   lang={lang}
                   t={t}
-                  sample={samples[gameId]}
-                  installRoot={roots[serverId]}
-                  progress={live[serverId]?.progress ?? null}
+                  sample={content.samples[gameId]}
+                  installRoot={game.roots[serverId]}
+                  progress={game.live[serverId]?.progress ?? null}
                   download={
-                    live[serverId]
+                    game.live[serverId]
                       ? {
-                          speed: live[serverId].speed,
-                          done: live[serverId].bytesDone,
-                          total: live[serverId].bytesTotal,
+                          speed: game.live[serverId].speed,
+                          done: game.live[serverId].bytesDone,
+                          total: game.live[serverId].bytesTotal,
                         }
                       : null
                   }
-                  errorCode={errors[serverId] ?? null}
-                  playtime={playtimes[serverId]}
-                  news={news[serverId]}
-                  updateRequired={versions[serverId]?.updateRequired ?? false}
+                  errorCode={game.errors[serverId] ?? null}
+                  playtime={content.playtimes[serverId]}
+                  news={content.news[serverId]}
+                  updateRequired={game.versions[serverId]?.updateRequired ?? false}
                   onInstall={() => setInstallOpen(true)}
                   onLocate={locate}
                   onResume={() => void resume()}
@@ -1003,7 +625,7 @@ export default function App() {
                   onRepair={() => check(true)}
                   onRetry={retry}
                   onSettings={() => setView("settings")}
-                  states={states}
+                  states={game.states}
                   onSelectServer={switchServer}
                   onCheckUpdate={checkUpdate}
                   onCreateShortcut={addShortcut}
@@ -1022,7 +644,7 @@ export default function App() {
           lang={lang}
           onGame={selectGame}
           onState={setState}
-          onLang={setLang}
+          onLang={settingsApi.setLang}
         />
       )}
 
@@ -1030,7 +652,7 @@ export default function App() {
         <InstallDialog
           profileId={serverId}
           game={GAMES[gameId]}
-          initialPath={roots[serverId]}
+          initialPath={game.roots[serverId]}
           t={t}
           onClose={() => setInstallOpen(false)}
           onConfirm={(path) => void confirmInstall(path)}
@@ -1041,7 +663,7 @@ export default function App() {
         <ConfirmDialog
           title={t("home.cancel.title")}
           body={t("home.cancel.body")}
-          detail={roots[serverId]}
+          detail={game.roots[serverId]}
           confirmLabel={t("home.cancel.confirm")}
           cancelLabel={t("common.back")}
           danger

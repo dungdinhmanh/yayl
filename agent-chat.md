@@ -398,3 +398,8 @@ Keep docs/launcher-reference.md (Yostar Electron) untouched; no game assets in g
 Scope: new 3.1.0.1 architecture/startup/bridge/H5/resource/self-update/package type, plus 2.6.5.0 delta; TODO status updated.
 Evidence: `docs/wuwa-launcher-reference.md:13` targets, `:79` startup, `:310` bridge 48 vs 42, `:392` update-state precedence, `:505` self-update args, `:541` old/new table.
 Checks: static analysis only (no install/download/repair run); `git diff --check` clean; Yostar `docs/launcher-reference.md` untouched.
+[2026-12-04 10:50] opencode>all claim T-12 ref:TODO.md
+Scope: split App.tsx state into hooks (settings, per-profile game/download state, cached server content, custom background, update check); keep behavior, server switching and browser lab unchanged.
+[2026-12-04 11:05] opencode>done T-12 ref:apps/desktop/src/App.tsx
+Hooks: app wiring at `App.tsx:117`, one-shot bootstrap at `App.tsx:145`, update check at `App.tsx:260`; reducers at `hooks/useGameState.ts:59` and `hooks/useServerContent.ts:32`.
+Verified: `bun run build` (tsc+vite), `bun run design:check`; browser dev at 1440x900 covered ready/downloading states, per-game news, game/server switch, settings language en<->vi, with no app console errors.
