@@ -248,6 +248,11 @@ Archive hoặc xoá mục "3. Task board" và "8. Nhật ký" (dễ lỗi thời
 Cập nhật mục #5 sau T-05.
 - **Trạng thái:** xong 2026-11-24. Status header, mục "Local manifest completeness and launch integrity" và comparison summary ghi rõ Q-05 + commit `d3365c2`: bad `vc` → damaged, `invalid_files` (serde-skip), `damaged_files` chặn launch. Chỉ sửa docs review; các finding còn lại giữ nguyên.
 
+### D-08 `docs/wuwa-launcher-reference.md`
+
+Ghi chú reverse-engineering launcher Wuthering Waves: kiến trúc `3.1.0.1` (.NET 8 WPF + WebView2, H5 trong `krfeapp.dat`), startup, bridge 48 lệnh/5 event, state machine tài nguyên, self-update, package type; kèm so sánh `2.6.5.0`.
+- **Trạng thái:** xong 2026-12-04. Phân tích tĩnh từ decompile (681 type) + H5 (52 file, 281 key) và bản cũ (265 file, 367 key); không chạy cài đặt/tải game. Giới hạn và câu hỏi mở ghi cuối doc.
+
 ## Đo đạc
 
 ### M-01 Kiểm ngân sách (roadmap M5)

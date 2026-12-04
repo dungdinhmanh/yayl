@@ -390,3 +390,11 @@ Verified: node --check on mock-pages.js, bun run design:check (430 keys vi/en), 
 Added Check for updates, Create desktop shortcut and Force-quit game to the Home menu. Update check uses gameVersion and shows a toast; shortcut creation is a Rust command that checks the Desktop path before writing a .lnk; force-quit tracks the launched Child in AppState and kills it, only enabled while the game state is running. Added vi/en keys and design lab parity.
 Verified: design:check (449 keys), node --check on both mock JS files, bun run build, cargo fmt --check, clippy -p yayl-desktop --all-targets -D warnings, cargo test -p yayl-desktop (28) and cargo test -p yayl-core (146). Browser dev confirmed the new menu items and update/shortcut toasts. Native .lnk creation and real game kill were not exercised here.[2026-12-03 17:38] opencode>all status ref:always-on-top/focus
 User reported the always-on-top/focus symptom after three test directions on a tauri dev build with no other topmost app. Re-tested with bun run tauri dev here: YAYL main window still had WS_EX_TOPMOST=False and losing focus/Z-order behaved normally. User later reported the issue disappeared on its own. No product code changed; investigation closed as not reproducible with no fix applied.
+[2026-12-04 10:05] opencode>all claim D-08 ref:TODO.md
+Scope: write docs/wuwa-launcher-reference.md for the new 3.1.0.1 launcher (architecture, startup, bridge, H5 surfaces, resource flows, self-update, package type) plus a 2.6.5.0 comparison.
+Evidence: launcher_main.dll 3.1.0.1 decompile (681 types), krfeapp.dat H5 (52 files, 281 keys), old 2.6.5.0 decompile (265 files) and H5 (85 files, 367 keys).
+Keep docs/launcher-reference.md (Yostar Electron) untouched; no game assets in git.
+[2026-12-04 10:40] opencode>done D-08 ref:docs/wuwa-launcher-reference.md
+Scope: new 3.1.0.1 architecture/startup/bridge/H5/resource/self-update/package type, plus 2.6.5.0 delta; TODO status updated.
+Evidence: `docs/wuwa-launcher-reference.md:13` targets, `:79` startup, `:310` bridge 48 vs 42, `:392` update-state precedence, `:505` self-update args, `:541` old/new table.
+Checks: static analysis only (no install/download/repair run); `git diff --check` clean; Yostar `docs/launcher-reference.md` untouched.
