@@ -739,6 +739,79 @@ mod tests {
         assert_ne!(a, b);
     }
 
+    async fn serve_json(body: String) -> (u16, tokio::task::JoinHandle<String>) {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        use tokio::net::TcpListener;
+
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let handle = tokio::spawn(async move {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            let mut buffer = [0u8; 8192];
+            let mut request = Vec::new();
+            loop {
+                let read = socket.read(&mut buffer).await.unwrap();
+                if read == 0 {
+                    break;
+                }
+                request.extend_from_slice(&buffer[..read]);
+                if request.windows(4).any(|window| window == b"\r\n\r\n") {
+                    break;
+                }
+            }
+            let head = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                body.len()
+            );
+            socket.write_all(head.as_bytes()).await.unwrap();
+            socket.write_all(body.as_bytes()).await.unwrap();
+            let _ = socket.shutdown().await;
+            String::from_utf8_lossy(&request).into_owned()
+        });
+        (port, handle)
+    }
+
+    fn local_profile(port: u16) -> GameProfile {
+        let base: &'static str = Box::leak(format!("http://127.0.0.1:{port}").into_boxed_str());
+        GameProfile {
+            api_base: base,
+            ..crate::profile::STELLA_SORA_EN
+        }
+    }
+
+    #[tokio::test]
+    async fn game_config_sends_the_signed_request_and_parses_the_envelope() {
+        let body =
+            r#"{"code":200,"data":{"game_lowest_version":"1.0.0","game_latest_version":"2.0.0"}}"#
+                .to_owned();
+        let (port, server) = serve_json(body).await;
+        let client = reqwest::Client::builder().no_proxy().build().unwrap();
+        let api = LauncherApi::with_client(&local_profile(port), "0.1.0", client).unwrap();
+
+        let config = api.game_config().await.unwrap();
+        assert_eq!(config.game_lowest_version, "1.0.0");
+        assert_eq!(config.game_latest_version, "2.0.0");
+
+        let request = server.await.unwrap();
+        let lower = request.to_lowercase();
+        assert!(request.starts_with("GET /api/launcher/game/config HTTP/1.1"));
+        assert!(lower.contains("authorization:"));
+        assert!(lower.contains("accept: application/json"));
+        assert!(lower.contains("stellasora_en"));
+    }
+
+    #[tokio::test]
+    async fn game_config_maps_api_error_codes() {
+        let (port, server) = serve_json(r#"{"code":403,"msg":"denied"}"#.to_owned()).await;
+        let client = reqwest::Client::builder().no_proxy().build().unwrap();
+        let api = LauncherApi::with_client(&local_profile(port), "0.1.0", client).unwrap();
+
+        let error = api.game_config().await.unwrap_err();
+        assert_eq!(error.code, ErrorCode::Http);
+        assert!(error.message.contains("denied"), "{}", error.message);
+        server.await.unwrap();
+    }
+
     #[test]
     fn compares_versions_numerically() {
         use std::cmp::Ordering;

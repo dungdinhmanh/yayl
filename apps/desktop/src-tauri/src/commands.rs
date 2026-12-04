@@ -97,12 +97,11 @@ pub(crate) fn ensure_allowed_root(
 ) -> Result<(), CommandError> {
     let profile = profile(game)?;
     validate_install_root(path)?;
-    let mut allowed = vec![default_root(app, &profile)?];
-    let settings = settings::load(app)?;
-    if let Some(saved) = settings.install_root(game) {
-        allowed.push(saved.to_path_buf());
-    }
-    if allowed.iter().any(|root| same_path(root, path)) {
+    let default = default_root(app, &profile)?;
+    let saved = settings::load(app)?
+        .install_root(game)
+        .map(Path::to_path_buf);
+    if is_allowed_root(path, &default, saved.as_deref()) {
         Ok(())
     } else {
         Err(CommandError::new(
@@ -110,6 +109,11 @@ pub(crate) fn ensure_allowed_root(
             format!("path is not an install root for {game}"),
         ))
     }
+}
+
+/// Accept only the saved root for this game or the default root.
+fn is_allowed_root(path: &Path, default: &Path, saved: Option<&Path>) -> bool {
+    same_path(default, path) || saved.is_some_and(|root| same_path(root, path))
 }
 
 fn same_path(left: &Path, right: &Path) -> bool {
@@ -1015,5 +1019,57 @@ mod tests {
             Path::new(r"C:\Games\YAYL\Arknights"),
             Path::new(r"c:\games\yayl\arknights")
         ));
+    }
+
+    #[test]
+    fn allowed_root_accepts_default_or_saved_and_rejects_others() {
+        let default = Path::new(r"C:\Games\YAYL\Arknights");
+        let saved = Path::new(r"E:\Games\Arknights");
+
+        assert!(is_allowed_root(default, default, None));
+        assert!(is_allowed_root(saved, default, Some(saved)));
+        assert!(!is_allowed_root(saved, default, None));
+        assert!(!is_allowed_root(
+            Path::new(r"E:\Games\Arknights-old"),
+            default,
+            Some(saved)
+        ));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn allowed_root_matches_the_saved_root_case_insensitively() {
+        let default = Path::new(r"C:\Games\YAYL\Arknights");
+        let saved = Path::new(r"E:\Games\Arknights");
+        assert!(is_allowed_root(
+            Path::new(r"e:\games\ARKNIGHTS"),
+            default,
+            Some(saved)
+        ));
+    }
+
+    #[tokio::test]
+    async fn disk_space_rejects_empty_and_relative_paths() {
+        assert_eq!(
+            disk_space(String::new()).await.unwrap_err().code,
+            "path_invalid"
+        );
+        assert_eq!(
+            disk_space("relative/game".to_owned())
+                .await
+                .unwrap_err()
+                .code,
+            "path_invalid"
+        );
+    }
+
+    #[tokio::test]
+    async fn disk_space_reads_an_existing_directory() {
+        let dir = tempfile::tempdir().unwrap();
+        let space = disk_space(dir.path().to_string_lossy().into_owned())
+            .await
+            .unwrap();
+        assert!(space.total_bytes > 0);
+        assert!(space.free_bytes <= space.total_bytes);
     }
 }

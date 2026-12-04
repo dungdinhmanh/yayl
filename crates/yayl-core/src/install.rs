@@ -220,4 +220,37 @@ mod tests {
             .unwrap();
         assert_eq!(plan.download_bytes, manifest.total_bytes());
     }
+
+    #[test]
+    fn detects_an_existing_install_from_the_executable_or_config() {
+        let dir = tempfile::tempdir().unwrap();
+        let exe_root = dir.path().join("exe");
+        std::fs::create_dir_all(&exe_root).unwrap();
+        assert!(!detect_existing(&exe_root, &STELLA_SORA_EN));
+        std::fs::write(exe_root.join(STELLA_SORA_EN.executable), b"").unwrap();
+        assert!(detect_existing(&exe_root, &STELLA_SORA_EN));
+
+        let config_root = dir.path().join("config");
+        std::fs::create_dir_all(&config_root).unwrap();
+        std::fs::write(
+            config_root.join(crate::local_manifest::GAME_CONFIG_FILE_NAME),
+            b"{}",
+        )
+        .unwrap();
+        assert!(detect_existing(&config_root, &STELLA_SORA_EN));
+    }
+
+    #[test]
+    fn prepare_root_creates_directories_and_rejects_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("nested").join("game");
+        prepare_root(&root).unwrap();
+        assert!(root.is_dir());
+        prepare_root(&root).unwrap();
+
+        let file = dir.path().join("not-a-dir");
+        std::fs::write(&file, b"x").unwrap();
+        assert!(prepare_root(&file).is_err());
+        assert!(prepare_root(Path::new("relative")).is_err());
+    }
 }

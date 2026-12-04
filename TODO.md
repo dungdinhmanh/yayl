@@ -216,7 +216,7 @@ Cột **Owner** và **Trạng thái** để trống cho người nhận việc.
 - **File:** `docs/test-audit-2026-12-04.md`
 - **Việc:** đóng các lỗ hổng ưu tiên trong audit: (1) test parser và một round-trip file của `yayl-cli`; (2) `ensure_allowed_root` + `disk_space` ở `commands.rs`; (3) huỷ download giữa luồng trong `downloader.rs`; (4) một lệnh `LauncherApi` qua HTTP cục bộ; (5) debounce/lỗi của `InstallDialog` và dọn listener của `ServerPicker`. Không thêm dependency mới.
 - **Xong khi:** mỗi mục có test chạy trong `cargo test --workspace` hoặc `bun run test`; các mục còn lại của audit được đóng hoặc ghi lý do rõ ràng.
-- Owner: ____ Trạng thái: chưa làm (audit 2026-12-04).
+- Owner: opencode Trạng thái: xong 2026-12-04. `cargo test --workspace` 197 pass (155 core, 32 desktop, 10 CLI), `bun run test` 51 pass/13 file; fmt, clippy, lint, typecheck, build, design:check đều exit 0. Mục còn lại và lý do ghi ở `docs/test-audit-2026-12-04.md` § Resolution.
 
 ## Docs
 

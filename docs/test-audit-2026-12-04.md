@@ -185,3 +185,56 @@ cheapest first step; command-level tests need a Tauri mock runtime.
 5. Add RTL tests for `InstallDialog` debounce/error states and `ServerPicker`
    listener cleanup, then App-level install/play flows if a Tauri mock is not
    acceptable.
+
+## Resolution (T-28, 2026-12-04)
+
+T-28 closed the five priority items and most of the mechanical gaps above. No
+new dependencies were added. Gate results after the change:
+
+| Gate | Result |
+|---|---|
+| `cargo test --workspace` | 197 passed (155 core, 32 desktop, 10 CLI), exit 0 |
+| `cargo fmt --all -- --check` | exit 0 |
+| `cargo clippy --workspace --all-targets -- -D warnings` | exit 0 |
+| `bun run test` | 51 passed in 13 files, exit 0 |
+| `bun run lint`, `bun run typecheck` | exit 0 |
+| `bun run --cwd apps/desktop build`, `bun run design:check` | exit 0 |
+
+### Gaps closed
+
+| # | Evidence |
+|---|---|
+| 1 | `crates/yayl-cli/tests/cli.rs` spawns `CARGO_BIN_EXE_yayl-cli`: `hash` (known vector and missing file), `manifest` (summary and invalid JSON), `plan` (file round trip and missing `--root`), `disk`, usage/help, and unknown command. |
+| 2 | `is_allowed_root` was extracted from `ensure_allowed_root` (`apps/desktop/src-tauri/src/commands.rs:115`) and tested at `:1025`; `disk_space` validation and a real directory read at `:1052`. |
+| 4 | `crates/yayl-core/src/downloader.rs:932` cancels a live TCP stream, expects `ErrorCode::Cancelled`, and asserts a resumable `.part` remains. |
+| 5 | `crates/yayl-core/src/api.rs:783` checks the signed GET shape and envelope; `:804` maps an API error code. |
+| 6 | `crates/yayl-core/src/verify.rs:346` covers missing/size/checksum issues, sorting, repair bytes, and progress. |
+| 8 | `crates/yayl-core/src/install.rs:225` covers executable/config detection; `:244` covers `prepare_root` creation and rejection. |
+| 9 | `crates/yayl-core/src/manifest.rs:209` covers local load and `verify_entry`; `:242` and `:258` cover HTTP success and 404. |
+| 11 | `apps/desktop/src/lib/ipc.tauri.test.ts` mocks only `invoke` and asserts command names, arguments, caching, and path validation. |
+| 13 | `InstallDialog.test.tsx`, `ServerPicker.test.tsx`, and `useUpdateCheck.test.ts` cover debounce, disk/size errors, listener cleanup, Escape/outside click, and all update notices. |
+| 15 | `apps/desktop/src/query.test.ts` resets modules and history to cover valid, unknown, and cross-game query values. |
+
+Additional frontend coverage: `ipc.shared.test.ts` (byte/drive/url helpers),
+`ipc.planInstall.test.ts` (space math and drive fallback), and `i18n.test.ts`
+(vi/en key and placeholder parity).
+
+### Gaps left open, with reasons
+
+- **3 — download command wrappers** (`start/cancel/discard/verify/repair`): these
+  need a Tauri `AppHandle` plus the managed download state; a mock runtime is a
+  larger harness than this task, and the core paths they call now have direct
+  tests.
+- **7 — `process::launch`**: a real test would spawn a game executable; the
+  repository has no safe fixture, so this stays manual.
+- **10 — desktop settings/process state**: `settings::path/load/save` and the
+  game-state transitions need an `AppHandle`/config directory; deferred with 3.
+- **12 — `App.tsx` orchestration**: install/play/verify/repair flows need the
+  full Tauri mock plus a UI harness; deferred.
+- **14 — `NewsWidget` URL filtering**: not changed by T-28; the equivalent Rust
+  filter is already tested.
+- The weak tests listed above are unchanged; they are improvements, not missing
+  coverage, and stay out of this task's scope.
+
+The Rust integration layer now exists (`crates/yayl-cli/tests/cli.rs`), so
+`assert_cmd`/`trycmd` are still unnecessary.

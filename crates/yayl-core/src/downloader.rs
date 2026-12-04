@@ -928,6 +928,65 @@ mod tests {
         assert_eq!(error.code, ErrorCode::InvalidInput);
     }
 
+    #[tokio::test]
+    async fn cancel_stops_a_running_download_and_keeps_the_part() {
+        let dir = tempfile::tempdir().unwrap();
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let total = 8 * 1024 * 1024u64;
+        let server = tokio::spawn(async move {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            let _ = read_request(&mut socket).await;
+            let head =
+                format!("HTTP/1.1 200 OK\r\nContent-Length: {total}\r\nConnection: close\r\n\r\n");
+            socket.write_all(head.as_bytes()).await.unwrap();
+            let chunk = vec![0u8; 16 * 1024];
+            loop {
+                if socket.write_all(&chunk).await.is_err() {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+        });
+
+        let root = dir.path().to_path_buf();
+        let dest = root.join("game.bin");
+        let job = FileJob::new(
+            format!("http://127.0.0.1:{port}/game.bin"),
+            dest.clone(),
+            total,
+            0,
+        );
+        let cancel = CancelToken::new();
+        let handle = tokio::spawn({
+            let cancel = cancel.clone();
+            async move {
+                Downloader::new()
+                    .unwrap()
+                    .concurrency(1)
+                    .retries(0)
+                    .download_all(&root, vec![job], cancel, |_| {})
+                    .await
+            }
+        });
+
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        cancel.cancel();
+        let result = tokio::time::timeout(Duration::from_secs(5), handle)
+            .await
+            .expect("download did not stop after cancel")
+            .unwrap();
+        let error = result.unwrap_err();
+        assert_eq!(error.code, ErrorCode::Cancelled);
+
+        let part = part_path(&dest);
+        let written = std::fs::metadata(&part).unwrap().len();
+        assert!(written > 0, "expected a resumable .part file");
+        assert!(written < total, "cancel must not finish the file");
+        assert!(!dest.exists());
+        server.abort();
+    }
+
     #[test]
     fn part_path_keeps_the_extension() {
         let path = PathBuf::from("game").join("UnityPlayer.dll");

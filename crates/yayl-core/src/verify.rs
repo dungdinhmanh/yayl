@@ -342,6 +342,68 @@ mod tests {
         assert_eq!(report.bytes_to_repair(), 2 + 3 + 4);
     }
 
+    #[tokio::test]
+    async fn verify_targets_reports_each_issue_and_progress() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        std::fs::write(root.join("ok.bin"), b"ok").unwrap();
+        std::fs::write(root.join("short.bin"), b"x").unwrap();
+        std::fs::write(root.join("bad.bin"), b"bad").unwrap();
+
+        let targets = vec![
+            VerifyTarget {
+                relative: "ok.bin".into(),
+                size: 2,
+                checksum: Checksum::Crc64(crc64::crc64(b"ok")),
+            },
+            VerifyTarget {
+                relative: "short.bin".into(),
+                size: 2,
+                checksum: Checksum::Crc64(crc64::crc64(b"xx")),
+            },
+            VerifyTarget {
+                relative: "bad.bin".into(),
+                size: 3,
+                checksum: Checksum::Crc64(crc64::crc64(b"not")),
+            },
+            VerifyTarget {
+                relative: "missing.bin".into(),
+                size: 1,
+                checksum: Checksum::Crc64(crc64::crc64(b"z")),
+            },
+        ];
+
+        let seen = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let sink = seen.clone();
+        let report = verify_targets_with_progress(root, &targets, 1, move |files, bytes| {
+            sink.lock().unwrap().push((files, bytes));
+        })
+        .await
+        .unwrap();
+
+        assert_eq!(report.files, 4);
+        assert_eq!(report.verified, 1);
+        assert_eq!(report.bytes_verified, 2);
+        assert_eq!(report.bytes_to_repair(), 2 + 3 + 1);
+        let kinds: Vec<_> = report
+            .issues
+            .iter()
+            .map(|issue| (issue.path.to_string_lossy().into_owned(), issue.kind))
+            .collect();
+        assert_eq!(
+            kinds,
+            vec![
+                ("bad.bin".to_owned(), VerifyIssueKind::ChecksumMismatch),
+                ("missing.bin".to_owned(), VerifyIssueKind::Missing),
+                ("short.bin".to_owned(), VerifyIssueKind::SizeMismatch),
+            ]
+        );
+
+        let seen = seen.lock().unwrap();
+        assert_eq!(seen.len(), 4);
+        assert_eq!(seen.last().copied(), Some((4, 8)));
+    }
+
     #[test]
     fn diffs_added_removed_and_changed_files() {
         let old = manifest(&[

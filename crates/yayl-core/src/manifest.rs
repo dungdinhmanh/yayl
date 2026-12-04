@@ -206,6 +206,71 @@ mod tests {
     }
 
     #[test]
+    fn loads_a_manifest_file_and_checks_one_entry() {
+        let dir = tempfile::tempdir().unwrap();
+        let manifest_path = dir.path().join("manifest.json");
+        std::fs::write(&manifest_path, SAMPLE).unwrap();
+        let manifest = load_manifest(&manifest_path).unwrap();
+        assert_eq!(manifest.files.len(), 2);
+
+        let file = dir.path().join("app.info");
+        let zeros = vec![0u8; 37];
+        std::fs::write(&file, &zeros).unwrap();
+        let expected = crc64::crc64(&zeros);
+        assert!(verify_entry(&file, expected).unwrap());
+        assert!(!verify_entry(&file, expected ^ 1).unwrap());
+    }
+
+    async fn serve_once(head: String, body: Vec<u8>) -> (u16, tokio::task::JoinHandle<()>) {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        use tokio::net::TcpListener;
+
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let handle = tokio::spawn(async move {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            let mut buffer = [0u8; 4096];
+            let _ = socket.read(&mut buffer).await.unwrap();
+            socket.write_all(head.as_bytes()).await.unwrap();
+            socket.write_all(&body).await.unwrap();
+            let _ = socket.shutdown().await;
+        });
+        (port, handle)
+    }
+
+    #[tokio::test]
+    async fn fetches_a_manifest_over_http() {
+        let head = format!(
+            "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+            SAMPLE.len()
+        );
+        let (port, server) = serve_once(head, SAMPLE.as_bytes().to_vec()).await;
+        let client = reqwest::Client::builder().no_proxy().build().unwrap();
+        let manifest = fetch_manifest(&client, &format!("http://127.0.0.1:{port}/manifest.json"))
+            .await
+            .unwrap();
+        assert_eq!(manifest.source, "/StellaSora_EN_1.13.0-game");
+        assert_eq!(manifest.total_bytes(), 37 + 31_006_120);
+        server.await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn fetch_manifest_reports_http_errors() {
+        let (port, server) = serve_once(
+            "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".to_owned(),
+            Vec::new(),
+        )
+        .await;
+        let client = reqwest::Client::builder().no_proxy().build().unwrap();
+        let error = fetch_manifest(&client, &format!("http://127.0.0.1:{port}/manifest.json"))
+            .await
+            .unwrap_err();
+        assert_eq!(error.code, crate::error::ErrorCode::Http);
+        assert!(error.message.contains("404"), "{}", error.message);
+        server.await.unwrap();
+    }
+
+    #[test]
     fn rejects_total_size_overflow() {
         let overflow = r#"{"source":"","file":[
           {"path":"/a","hash":"1","size":"18446744073709551615"},
