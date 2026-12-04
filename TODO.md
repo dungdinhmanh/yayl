@@ -211,6 +211,13 @@ Cột **Owner** và **Trạng thái** để trống cho người nhận việc.
 - **Việc:** thêm 3 mục vào menu cạnh Play: Check for updates (dùng `gameVersion`, có toast), Create desktop shortcut (Rust kiểm tra file tồn tại trên Desktop trước khi tạo .lnk, không đè), Force-quit game (chỉ bật khi state=running; track `Child` trong AppState để kill). Thêm key vi/en và prototype design lab.
 - **Trạng thái:** xong code 2026-12-04. Kiểm chứng: `bun run design:check` sạch (449 key vi/en), `node --check` mock-pages/mock-i18n sạch, `bun run build` qua, `cargo fmt --check` + `clippy -p yayl-desktop --all-targets -D warnings` sạch, `cargo test -p yayl-desktop` 28 pass, `cargo test -p yayl-core` 146 pass. Browser dev: menu hiện 2 mục mới, toast check-update và shortcut hiển thị đúng; force-quit bị ẩn/disabled ở trạng thái ready. **Chưa test thật** lệnh Rust tạo .lnk trên Desktop và kill process game.
 
+### T-28 Bổ sung test tích hợp còn thiếu
+
+- **File:** `docs/test-audit-2026-12-04.md`
+- **Việc:** đóng các lỗ hổng ưu tiên trong audit: (1) test parser và một round-trip file của `yayl-cli`; (2) `ensure_allowed_root` + `disk_space` ở `commands.rs`; (3) huỷ download giữa luồng trong `downloader.rs`; (4) một lệnh `LauncherApi` qua HTTP cục bộ; (5) debounce/lỗi của `InstallDialog` và dọn listener của `ServerPicker`. Không thêm dependency mới.
+- **Xong khi:** mỗi mục có test chạy trong `cargo test --workspace` hoặc `bun run test`; các mục còn lại của audit được đóng hoặc ghi lý do rõ ràng.
+- Owner: ____ Trạng thái: chưa làm (audit 2026-12-04).
+
 ## Docs
 
 ### D-01 `AGENTS.md`: sửa mục Stack
