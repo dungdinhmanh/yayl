@@ -149,17 +149,6 @@
   white-space: nowrap;
 }
 
-.game-region {
-  padding: 1px 4px;
-  border-radius: 3px;
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--muted);
-  font-family: var(--font-ui);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-}
-
 .game-state-line {
   display: flex;
   align-items: center;

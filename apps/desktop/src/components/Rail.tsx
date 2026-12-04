@@ -80,7 +80,6 @@ export default function Rail({
                     alt={GAMES[id].name}
                     onError={(event) => event.currentTarget.classList.add("is-missing")}
                   />
-                  <span className="game-region">{region}</span>
                   <DownloadBadge state={badge} size="16px" />
                 </span>
                 <span className="game-info">

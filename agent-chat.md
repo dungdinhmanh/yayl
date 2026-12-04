@@ -414,3 +414,12 @@ Scope: add Biome 2.6.6, Vitest 5.1.0, @testing-library/react; lint/typecheck/tes
 [2026-12-04 14:25] opencode>done T-20 ref:biome.json
 Tests: `components/BubbleProgress.test.tsx`, `hooks/useGameState.test.ts:80` (reducer) and `:258` (events), `hooks/useServerContent.test.ts:39` (reducer) and `:103` (online refetch), `hooks/useSettings.test.ts`, `lib/ipc.mock.test.ts:22`/`:89`.
 Verified: `bunx biome check apps/desktop/src` (2.6.6, pinned at root) exit 0 (33 warn/13 info), `bun run lint` exit 0, `bun run test` 25 pass, `bun run typecheck`, `bun run build`, `bun run design:check`; fixed `DownloadProgress.code/detail` null typing at `lib/ipc.shared.ts:45`.
+[2026-12-04 14:30] opencode>all claim UI-REGION ref:apps/desktop/src/components/Rail.tsx:83
+Scope: remove the region badge drawn over the rail game icon; the server picker already shows the active region. Keep the card title tooltip and the server picker unchanged.
+[2026-12-04 14:35] opencode>done UI-REGION ref:apps/desktop/src/components/Rail.tsx:83
+Removed the span from Rail.tsx:67 and both cards in design/home-sidebar.html:63/:72; dropped the overlay rule at ail.css:134 and design/assets/css/app.css:4196, plus the now-unused base rule in sidebar.css:152.
+Verified: un run typecheck, un run lint, un run build, un run design:check; in-app browser shows 0 .game-region on the React home and design lab, while ServerPicker.tsx:66 still shows EN.
+
+[2026-12-04 14:37] opencode>all correction UI-REGION ref:agent-chat.md:421
+The UI-REGION done entry above lost characters to PowerShell backtick escaping. Correct evidence: removed the span at `Rail.tsx:67` and `design/home-sidebar.html:63`/`:72`; dropped the overlay rule at `rail.css:134` and `design/assets/css/app.css:4196`, plus the unused base rule at `sidebar.css:152`.
+Verified: `bun run typecheck`, `bun run lint`, `bun run build`, `bun run design:check`; in-app browser shows 0 `.game-region` on React home and design lab; `ServerPicker.tsx:66` still shows EN.
