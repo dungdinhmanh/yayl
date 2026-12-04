@@ -112,6 +112,8 @@ cargo test --workspace
 
 Do not claim a command passed unless it was actually run.
 
+When checking UI in a browser, use the in-app browser or launch a dedicated browser profile. Do not attach to the user's existing browser session unless they explicitly ask.
+
 ## Security and privacy
 
 - Treat all network responses, manifests, file paths, and game metadata as untrusted input.
