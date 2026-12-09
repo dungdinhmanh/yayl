@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>YAYL · Slint Material 3</title>
+<link rel="stylesheet" href="assets/css/tokens.css">
+<link rel="stylesheet" href="assets/css/components/bubble-progress.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#141218;color:#e6e0e9;font:14px system-ui,sans-serif;
+  --primary:#f2b544;--on-primary:#402d00;--container:#594400;--on-container:#ffdf9c;--surface:#211f26;--muted:#cac4d0;--accent-rgb:242,181,68}
+body[data-game=stella]{--primary:#cebdff;--on-primary:#35265d;--container:#4d3d75;--on-container:#eaddff;--accent-rgb:155,140,255}
+button,select,input{font:inherit}
+button{border:0;background:transparent;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--primary);outline-offset:3px}
+.app{display:grid;grid-template-columns:96px 1fr;min-height:100vh}
+/* Web-app rail: logos only, each in a rounded-square progress ring. */
+.rail{background:#1d1b20;padding:16px 0;display:flex;flex-direction:column;align-items:center;gap:10px}
+.brand{font-size:22px;font-weight:700;color:var(--primary);height:48px;display:grid;place-items:center}
+.game{position:relative;width:56px;height:56px;display:grid;place-items:center;border-radius:16px}
+.game .ring{position:absolute;inset:0;width:56px;height:56px;overflow:visible;pointer-events:none}
+.game .ring path{fill:none;stroke-width:3;stroke-linecap:round}
+.game .ring .bg{stroke:rgba(255,255,255,.13)}
+.game .ring .fill{stroke:var(--primary);stroke-dasharray:176;stroke-dashoffset:176;transition:stroke-dashoffset 200ms linear}
+.game.is-active .ring .bg{stroke:color-mix(in srgb,var(--primary) 28%,transparent)}
+.game img{width:40px;height:40px;border-radius:11px;background:#2b2930;object-fit:contain;position:relative;z-index:1}
+.game.is-missing img{opacity:0}
+.game .initial{position:absolute;font-weight:700;color:var(--primary);z-index:0}
+.game:hover{transform:scale(1.04)}
+.rail .settings{margin-top:auto;width:100%;min-height:44px;color:var(--muted)}
+main{padding:28px 40px;min-width:0}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;height:44px}
+h1{font-size:clamp(32px,5vw,64px);font-weight:500;letter-spacing:-2px;margin:0}
+h2{font-size:22px;font-weight:500;margin:0}
+p{color:var(--muted);line-height:1.6}
+.title{font-size:20px;color:#e6e0e9}
+.secondary{border:1px solid #938f99;border-radius:24px;padding:12px 22px;min-height:44px;color:var(--primary)}
+.secondary:hover{background:#ffffff10}
+.secondary:disabled{opacity:.38;cursor:default}
+.hero{padding:48px 32px;background:linear-gradient(120deg,var(--container),var(--surface));border-radius:28px;margin:24px 0;color:var(--on-container)}
+.hero p{color:var(--on-container);opacity:.85}
+.eyebrow{font-size:12px;letter-spacing:2px;color:var(--primary);font-weight:600}
+.card{padding:24px;border-radius:24px;background:var(--surface);margin:20px 0;display:grid;gap:16px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+/* Primary action: the same pill, filled by the bubble progress while downloading. */
+.play{position:relative;display:grid;place-items:center;height:56px;min-width:248px;padding:0 24px;
+  border-radius:999px;background:var(--primary);color:var(--on-primary);font-size:15px;font-weight:600;overflow:hidden;isolation:isolate}
+.play.is-filling{background:#191820;color:#fff}
+.play > span{position:relative;z-index:2}
+.play:disabled{opacity:.45;cursor:default}
+code{font-family:Consolas,monospace;overflow-wrap:anywhere;color:var(--muted);font-size:12px}
+footer{color:var(--muted);font-size:12px;margin-top:24px}
+select,input[type=number]{background:#36343b;color:#e6e0e9;border:1px solid #938f99;border-radius:8px;padding:8px}
+dialog{background:var(--surface);color:inherit;border:1px solid #938f99;border-radius:28px;padding:32px;max-width:90vw}
+dialog::backdrop{background:#0008}
+label{display:flex;align-items:center;gap:16px;margin:16px 0}
+body[data-motion=reduced] .game,body[data-motion=reduced] .play{transition:none}
+@media(prefers-reduced-motion:reduce){.bp__bubble{display:none}.game,.play{transition:none}}
+@media(max-width:900px){main{padding:20px}.hero{padding:28px 24px}h1{letter-spacing:-1px}}
+</style>
+</head>
+<body data-game="arknights" data-motion="">
+<div class="app">
+  <nav class="rail">
+    <span class="brand">YAYL.</span>
+    <button class="game is-active" data-game="arknights" type="button" title="Arknights" aria-pressed="true">
+      <svg class="ring" viewBox="0 0 56 56" aria-hidden="true">
+        <path class="bg" d="M28 3 H39 A14 14 0 0 1 53 17 V39 A14 14 0 0 1 39 53 H17 A14 14 0 0 1 3 39 V17 A14 14 0 0 1 17 3 H28"/>
+        <path class="fill" d="M28 3 H39 A14 14 0 0 1 53 17 V39 A14 14 0 0 1 39 53 H17 A14 14 0 0 1 3 39 V17 A14 14 0 0 1 17 3 H28"/>
+      </svg>
+      <span class="initial" aria-hidden="true">A</span>
+      <img src="assets/img/icons/arknights.ico" alt="Arknights" onerror="this.closest('.game').classList.add('is-missing')">
+    </button>
+    <button class="game" data-game="stella" type="button" title="Stella Sora" aria-pressed="false">
+      <svg class="ring" viewBox="0 0 56 56" aria-hidden="true">
+        <path class="bg" d="M28 3 H39 A14 14 0 0 1 53 17 V39 A14 14 0 0 1 39 53 H17 A14 14 0 0 1 3 39 V17 A14 14 0 0 1 17 3 H28"/>
+        <path class="fill" d="M28 3 H39 A14 14 0 0 1 53 17 V39 A14 14 0 0 1 39 53 H17 A14 14 0 0 1 3 39 V17 A14 14 0 0 1 17 3 H28"/>
+      </svg>
+      <span class="initial" aria-hidden="true">S</span>
+      <img src="assets/img/icons/stella.ico" alt="Stella Sora" onerror="this.closest('.game').classList.add('is-missing')">
+    </button>
+    <button class="settings" id="settings" type="button" data-copy="settings"></button>
+  </nav>
+
+  <main>
+    <header>
+      <span class="title" data-copy="library"></span>
+      <button class="secondary" id="language" type="button">English</button>
+    </header>
+
+    <section class="hero">
+      <div class="eyebrow">YOSTAR · EN</div>
+      <h1 id="game-title">Arknights</h1>
+      <p data-copy="intro"></p>
+    </section>
+
+    <section class="card">
+      <div class="row">
+        <h2 id="status"></h2>
+        <span id="version" style="color:var(--muted)">EN</span>
+      </div>
+      <p id="message"></p>
+      <code id="path">~/Games/Arknights_EN</code>
+      <code id="progress-text"></code>
+      <div class="actions">
+        <button class="play" id="primary" type="button"><span id="primary-label"></span></button>
+        <button class="secondary" id="check" type="button" data-copy="check"></button>
+        <button class="secondary" id="import" type="button" data-copy="import"></button>
+        <button class="secondary" id="verify" type="button" data-copy="verify"></button>
+        <button class="secondary" id="repair" type="button" data-copy="repair"></button>
+      </div>
+    </section>
+
+    <footer>
+      <span data-copy="preview"></span>
+      <label><span data-copy="state"></span><select id="state"></select></label>
+    </footer>
+  </main>
+</div>
+
+<dialog id="preferences">
+  <h2 data-copy="settings"></h2>
+  <label><span data-copy="concurrency"></span><input type="number" min="1" max="32" value="10"></label>
+  <label><input id="motion" type="checkbox"><span data-copy="motion"></span></label>
+  <button class="secondary" id="close" data-copy="close"></button>
+</dialog>
+
+<script src="assets/vendor/anime.min.js"></script>
+<script src="assets/js/bubble-progress.js"></script>
+<script>
+(function () {
+  "use strict";
+  var lang = "vi", state = "install";
+  var copy = { vi: { library: "Thư viện trò chơi", intro: "Trò chơi của bạn. Một launcher gọn nhẹ.", settings: "Cài đặt", check: "Kiểm tra cập nhật", import: "Nhập trò chơi", verify: "Xác minh", repair: "Sửa chữa", preview: "Bản mẫu giao diện · không tải hay chạy trò chơi", state: "Trạng thái", concurrency: "Tải đồng thời", motion: "Giảm chuyển động", close: "Đóng", install: "Chưa cài đặt", ready: "Sẵn sàng chơi", update: "Có bản cập nhật", downloading: "Đang tải", paused: "Đã tạm dừng", verifying: "Đang xác minh", repairing: "Đang sửa chữa", running: "Trò chơi đang chạy", corrupted: "Cần sửa chữa", offline: "Không có kết nối", auth: "Lỗi xác thực", disk: "Không đủ dung lượng", play: "Chơi ngay", pause: "Tạm dừng", resume: "Tiếp tục", download: "Cài đặt", busy: "Đang xử lý…", message: "Chọn thư mục trò chơi hoặc cài đặt để bắt đầu." },
+    en: { library: "Game library", intro: "Your games. One lightweight launcher.", settings: "Settings", check: "Check for updates", import: "Import game", verify: "Verify files", repair: "Repair files", preview: "Interface prototype · does not download or launch games", state: "State", concurrency: "Concurrent downloads", motion: "Reduced motion", close: "Close", install: "Not installed", ready: "Ready to play", update: "Update available", downloading: "Downloading", paused: "Paused", verifying: "Verifying files", repairing: "Repairing files", running: "Game is running", corrupted: "Repair required", offline: "Offline", auth: "Authentication error", disk: "Not enough disk space", play: "Play now", pause: "Pause", resume: "Resume", download: "Install", busy: "Working…", message: "Choose an existing game folder or install to get started." } };
+
+  var keys = ["install", "ready", "update", "downloading", "paused", "verifying", "repairing", "running", "corrupted", "offline", "auth", "disk"];
+  var filling = ["downloading", "paused", "verifying", "repairing"];
+  var percent = 42;
+
+  var primary = document.getElementById("primary");
+  var bubble = YAYL_BUBBLES.create(primary, { progress: 0 });
+
+  function render() {
+    var t = copy[lang];
+    document.documentElement.lang = lang;
+    document.querySelectorAll("[data-copy]").forEach(function (node) { node.textContent = t[node.dataset.copy]; });
+    document.getElementById("language").textContent = lang === "vi" ? "English" : "Tiếng Việt";
+    document.getElementById("status").textContent = t[state];
+    document.getElementById("message").textContent = state === "install" ? t.message : "";
+
+    var select = document.getElementById("state");
+    select.replaceChildren();
+    keys.forEach(function (key) {
+      var option = new Option(t[key], key);
+      option.selected = key === state;
+      select.add(option);
+    });
+
+    var isFilling = filling.indexOf(state) >= 0;
+    var action = state === "ready" ? "play"
+      : state === "downloading" ? "pause"
+      : state === "paused" ? "resume"
+      : state === "corrupted" ? "repair"
+      : state === "running" || state === "verifying" ? "busy"
+      : "download";
+    document.getElementById("primary-label").textContent = t[action];
+    primary.classList.toggle("is-filling", isFilling);
+    primary.disabled = action === "busy";
+
+    bubble.setProgress(isFilling ? percent / 100 : 0);
+    document.getElementById("progress-text").textContent = isFilling
+      ? percent + "%  ·  " + (percent * 1.05).toFixed(1) + " / 105.0 MiB  ·  3.0 MiB/s"
+      : "";
+
+    // Rail: full ring on the selected game, partial ring while another downloads.
+    document.querySelectorAll(".game").forEach(function (card) {
+      var active = card.dataset.game === document.body.dataset.game;
+      var ring = card.querySelector(".ring .fill");
+      var busy = !active && filling.indexOf(state) >= 0;
+      ring.style.strokeDashoffset = active ? 0 : busy ? 176 - (176 * percent) / 100 : 176;
+    });
+  }
+
+  document.getElementById("language").onclick = function () { lang = lang === "vi" ? "en" : "vi"; render(); };
+  document.getElementById("state").onchange = function (event) { state = event.target.value; render(); };
+  document.querySelectorAll(".game").forEach(function (card) {
+    card.onclick = function () {
+      document.body.dataset.game = card.dataset.game;
+      document.querySelectorAll(".game").forEach(function (other) { other.classList.toggle("is-active", other === card); other.setAttribute("aria-pressed", String(other === card)); });
+      document.getElementById("game-title").textContent = card.dataset.game === "arknights" ? "Arknights" : "Stella Sora";
+      document.getElementById("path").textContent = "~/Games/" + (card.dataset.game === "arknights" ? "Arknights_EN" : "StellaSora_EN");
+      render();
+    };
+  });
+  primary.onclick = function () {
+    state = state === "ready" ? "running"
+      : state === "downloading" ? "paused"
+      : state === "corrupted" ? "repairing"
+      : "downloading";
+    render();
+  };
+  ["check", "import", "verify", "repair"].forEach(function (id) {
+    document.getElementById(id).onclick = function () {
+      state = { check: "update", import: "ready", verify: "verifying", repair: "repairing" }[id];
+      render();
+    };
+  });
+  document.getElementById("settings").onclick = function () { document.getElementById("preferences").showModal(); };
+  document.getElementById("close").onclick = function () { document.getElementById("preferences").close(); };
+  document.getElementById("motion").onchange = function (event) { document.body.dataset.motion = event.target.checked ? "reduced" : ""; };
+  window.addEventListener("resize", render);
+  render();
+})();
+</script>
+</body>
+</html>

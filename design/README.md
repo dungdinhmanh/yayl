@@ -35,6 +35,7 @@ Static HTML/CSS/JS prototypes for the YAYL launcher. **No build step. No server.
 | `download-animations.html` | Five download-avatar animation options to review |
 | `bubble-progress.html` | Chosen download effect (rising bubbles), standalone component demo |
 | `effects-gallery.html` | 41 progress effects with library tags, weight, sticky scrubber and a simulate-download control |
+| `slint-material.html` | Native Slint branch: Material Design 3 surfaces, states, vi/en and reduced motion |
 
 ## Query parameters
 

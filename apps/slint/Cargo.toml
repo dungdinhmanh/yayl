@@ -1,0 +1,26 @@
+[package]
+name = "yayl-slint"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version = "1.95"
+description = "YAYL native Slint launcher experiment with Material Design 3"
+
+[features]
+# Screenshot smoke harness; keeps the image codecs out of release builds.
+smoke = ["dep:image"]
+
+[dependencies]
+yayl-core.workspace = true
+tokio.workspace = true
+slint = { version = "=1.19.1", default-features = false, features = ["std", "backend-winit", "renderer-software", "accessibility", "compat-1-18"] }
+dirs = "6"
+rfd = "0.15"
+image = { version = "0.25", default-features = false, features = ["png"], optional = true }
+
+[build-dependencies]
+slint-build = "=1.19.1"
+image = { version = "0.25", default-features = false, features = ["ico"] }
+
+[dev-dependencies]
+tempfile = "3"

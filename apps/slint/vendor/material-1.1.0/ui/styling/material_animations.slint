@@ -1,0 +1,19 @@
+// Copyright © SixtyFPS GmbH <info@slint.dev>
+// SPDX-License-Identifier: MIT
+
+export global MaterialAnimations {
+    // YAYL extension: respect the launcher's reduced-motion preference.
+    in property <bool> reduced-motion;
+    out property <easing> emphasized_easing: cubic-bezier(0.05, 0.7, 0.1, 1.0);
+    out property <duration> emphasized_duration: root.reduced-motion ? 0ms : 200ms;
+    out property <duration> emphasized_decelerate_duration: root.reduced-motion ? 0ms : 200ms;
+    out property <duration> emphasized_accelerate_duration: root.reduced-motion ? 0ms : 200ms;
+    out property <easing> standard_easing: cubic-bezier(0, 0, 0, 1);
+    out property <duration> standard_decelerate_duration: root.reduced-motion ? 0ms : 250ms;
+    out property <duration> standard_accelerate_duration: root.reduced-motion ? 0ms : 200ms;
+    out property <duration> standard_fast_duration: root.reduced-motion ? 0ms : 150ms;
+    out property <easing> ripple_easing: ease_out;
+    out property <duration> ripple_duration: root.reduced-motion ? 0ms : 200ms;
+    out property <easing> opacity_easing: ease;
+    out property <duration> opacity_duration: root.reduced-motion ? 0ms : 200ms;
+}

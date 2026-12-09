@@ -9,6 +9,11 @@
     "apps/*"
   ],
   "scripts": {
+    "slint:dev": "cargo run -p yayl-slint",
+    "slint:build": "cargo build -p yayl-slint --release",
+    "slint:check": "cargo check -p yayl-slint",
+    "slint:smoke": "cargo run -p yayl-slint --features smoke -- --smoke-test",
+    "slint:design": "powershell -NoProfile -Command \"Start-Process ./design/slint-material.html\"",
     "design:art": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/copy-design-art.ps1",
     "app:art": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/copy-app-art.ps1",
     "design:open": "powershell -NoProfile -Command \"Start-Process ./design/index.html\"",
