@@ -5,11 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>YAYL · Slint Material 3</title>
 <link rel="stylesheet" href="assets/css/tokens.css">
-<link rel="stylesheet" href="assets/css/components/bubble-progress.css">
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#141218;color:#e6e0e9;font:14px system-ui,sans-serif;
-  --primary:#f2b544;--on-primary:#402d00;--container:#594400;--on-container:#ffdf9c;--surface:#211f26;--muted:#cac4d0;--accent-rgb:242,181,68}
+  --primary:#f2b544;--on-primary:#402d00;--container:#594400;--on-container:#ffdf9c;--surface:#211f26;--muted:#cac4d0;--track:#594400}
 body[data-game=stella]{--primary:#cebdff;--on-primary:#35265d;--container:#4d3d75;--on-container:#eaddff;--accent-rgb:155,140,255}
 button,select,input{font:inherit}
 button{border:0;background:transparent;color:inherit;cursor:pointer}
@@ -20,10 +19,13 @@ button{border:0;background:transparent;color:inherit;cursor:pointer}
 .brand{font-size:22px;font-weight:700;color:var(--primary);height:48px;display:grid;place-items:center}
 .game{position:relative;width:56px;height:56px;display:grid;place-items:center;border-radius:16px}
 .game .ring{position:absolute;inset:0;width:56px;height:56px;overflow:visible;pointer-events:none}
-.game .ring path{fill:none;stroke-width:3;stroke-linecap:round}
-.game .ring .bg{stroke:rgba(255,255,255,.13)}
-.game .ring .fill{stroke:var(--primary);stroke-dasharray:176;stroke-dashoffset:176;transition:stroke-dashoffset 200ms linear}
-.game.is-active .ring .bg{stroke:color-mix(in srgb,var(--primary) 28%,transparent)}
+.game .ring{position:absolute;inset:0;width:56px;height:56px;border-radius:50%;pointer-events:none;
+  background:conic-gradient(var(--primary) calc(var(--ring) * 1turn), var(--track) 0);
+  mask:radial-gradient(circle, transparent 0 calc(50% - 4px), #000 calc(50% - 3.5px));
+  -webkit-mask:radial-gradient(circle, transparent 0 calc(50% - 4px), #000 calc(50% - 3.5px));
+  transition:background 200ms linear}
+.game.is-spinning .ring{animation:m3-spin 1.5s linear infinite}
+@keyframes m3-spin{to{rotate:1turn}}
 .game img{width:40px;height:40px;border-radius:11px;background:#2b2930;object-fit:contain;position:relative;z-index:1}
 .game.is-missing img{opacity:0}
 .game .initial{position:absolute;font-weight:700;color:var(--primary);z-index:0}
@@ -44,12 +46,15 @@ p{color:var(--muted);line-height:1.6}
 .card{padding:24px;border-radius:24px;background:var(--surface);margin:20px 0;display:grid;gap:16px}
 .row{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-/* Primary action: the same pill, filled by the bubble progress while downloading. */
+/* Primary action: Material filled button. */
 .play{position:relative;display:grid;place-items:center;height:56px;min-width:248px;padding:0 24px;
   border-radius:999px;background:var(--primary);color:var(--on-primary);font-size:15px;font-weight:600;overflow:hidden;isolation:isolate}
-.play.is-filling{background:#191820;color:#fff}
 .play > span{position:relative;z-index:2}
 .play:disabled{opacity:.45;cursor:default}
+/* Material 3 linear progress indicator: 4px rounded track and fill. */
+.linear{position:relative;height:4px;border-radius:2px;background:var(--track);overflow:hidden}
+.linear span{position:absolute;inset:0 auto 0 0;background:var(--primary);border-radius:2px;transition:width 200ms linear}
+
 code{font-family:Consolas,monospace;overflow-wrap:anywhere;color:var(--muted);font-size:12px}
 footer{color:var(--muted);font-size:12px;margin-top:24px}
 select,input[type=number]{background:#36343b;color:#e6e0e9;border:1px solid #938f99;border-radius:8px;padding:8px}
@@ -57,7 +62,7 @@ dialog{background:var(--surface);color:inherit;border:1px solid #938f99;border-r
 dialog::backdrop{background:#0008}
 label{display:flex;align-items:center;gap:16px;margin:16px 0}
 body[data-motion=reduced] .game,body[data-motion=reduced] .play{transition:none}
-@media(prefers-reduced-motion:reduce){.bp__bubble{display:none}.game,.play{transition:none}}
+@media(prefers-reduced-motion:reduce){.game,.play{transition:none}}
 @media(max-width:900px){main{padding:20px}.hero{padding:28px 24px}h1{letter-spacing:-1px}}
 </style>
 </head>
@@ -66,18 +71,12 @@ body[data-motion=reduced] .game,body[data-motion=reduced] .play{transition:none}
   <nav class="rail">
     <span class="brand">YAYL.</span>
     <button class="game is-active" data-game="arknights" type="button" title="Arknights" aria-pressed="true">
-      <svg class="ring" viewBox="0 0 56 56" aria-hidden="true">
-        <path class="bg" d="M28 3 H39 A14 14 0 0 1 53 17 V39 A14 14 0 0 1 39 53 H17 A14 14 0 0 1 3 39 V17 A14 14 0 0 1 17 3 H28"/>
-        <path class="fill" d="M28 3 H39 A14 14 0 0 1 53 17 V39 A14 14 0 0 1 39 53 H17 A14 14 0 0 1 3 39 V17 A14 14 0 0 1 17 3 H28"/>
-      </svg>
+      <span class="ring"></span>
       <span class="initial" aria-hidden="true">A</span>
       <img src="assets/img/icons/arknights.ico" alt="Arknights" onerror="this.closest('.game').classList.add('is-missing')">
     </button>
     <button class="game" data-game="stella" type="button" title="Stella Sora" aria-pressed="false">
-      <svg class="ring" viewBox="0 0 56 56" aria-hidden="true">
-        <path class="bg" d="M28 3 H39 A14 14 0 0 1 53 17 V39 A14 14 0 0 1 39 53 H17 A14 14 0 0 1 3 39 V17 A14 14 0 0 1 17 3 H28"/>
-        <path class="fill" d="M28 3 H39 A14 14 0 0 1 53 17 V39 A14 14 0 0 1 39 53 H17 A14 14 0 0 1 3 39 V17 A14 14 0 0 1 17 3 H28"/>
-      </svg>
+      <span class="ring"></span>
       <span class="initial" aria-hidden="true">S</span>
       <img src="assets/img/icons/stella.ico" alt="Stella Sora" onerror="this.closest('.game').classList.add('is-missing')">
     </button>
@@ -103,6 +102,7 @@ body[data-motion=reduced] .game,body[data-motion=reduced] .play{transition:none}
       </div>
       <p id="message"></p>
       <code id="path">~/Games/Arknights_EN</code>
+      <div class="linear" id="linear" hidden><span id="linear-fill"></span></div>
       <code id="progress-text"></code>
       <div class="actions">
         <button class="play" id="primary" type="button"><span id="primary-label"></span></button>
@@ -127,8 +127,6 @@ body[data-motion=reduced] .game,body[data-motion=reduced] .play{transition:none}
   <button class="secondary" id="close" data-copy="close"></button>
 </dialog>
 
-<script src="assets/vendor/anime.min.js"></script>
-<script src="assets/js/bubble-progress.js"></script>
 <script>
 (function () {
   "use strict";
@@ -141,7 +139,6 @@ body[data-motion=reduced] .game,body[data-motion=reduced] .play{transition:none}
   var percent = 42;
 
   var primary = document.getElementById("primary");
-  var bubble = YAYL_BUBBLES.create(primary, { progress: 0 });
 
   function render() {
     var t = copy[lang];
@@ -167,10 +164,9 @@ body[data-motion=reduced] .game,body[data-motion=reduced] .play{transition:none}
       : state === "running" || state === "verifying" ? "busy"
       : "download";
     document.getElementById("primary-label").textContent = t[action];
-    primary.classList.toggle("is-filling", isFilling);
     primary.disabled = action === "busy";
-
-    bubble.setProgress(isFilling ? percent / 100 : 0);
+    document.getElementById("linear").hidden = !(isFilling && percent > 0);
+    document.getElementById("linear-fill").style.width = percent + "%";
     document.getElementById("progress-text").textContent = isFilling
       ? percent + "%  ·  " + (percent * 1.05).toFixed(1) + " / 105.0 MiB  ·  3.0 MiB/s"
       : "";
@@ -178,9 +174,10 @@ body[data-motion=reduced] .game,body[data-motion=reduced] .play{transition:none}
     // Rail: full ring on the selected game, partial ring while another downloads.
     document.querySelectorAll(".game").forEach(function (card) {
       var active = card.dataset.game === document.body.dataset.game;
-      var ring = card.querySelector(".ring .fill");
       var busy = !active && filling.indexOf(state) >= 0;
-      ring.style.strokeDashoffset = active ? 0 : busy ? 176 - (176 * percent) / 100 : 176;
+      var indeterminate = busy && percent <= 0;
+      card.classList.toggle("is-spinning", indeterminate);
+      card.style.setProperty("--ring", String(active ? 1 : busy ? percent / 100 : 0));
     });
   }
 

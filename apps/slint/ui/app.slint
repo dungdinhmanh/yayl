@@ -1,66 +1,56 @@
 import { Palette, ComboBox, SpinBox, AboutSlint } from "std-widgets.slint";
-import { MaterialWindow, MaterialPalette, MaterialAnimations, TonalButton, OutlineButton, TextButton, TextField, Switch } from "@material";
-import { BubbleProgress } from "bubble-progress.slint";
+import {
+    MaterialWindow,
+    MaterialPalette,
+    MaterialAnimations,
+    FilledButton,
+    TonalButton,
+    OutlineButton,
+    TextButton,
+    TextField,
+    Switch,
+    LinearProgressIndicator,
+    CircularProgressIndicator,
+} from "@material";
 
 export global Strings {
     pure callback tr(string, string) -> string;
 }
 
 // One game entry of the rail: the official icon inside the web app's
-// rounded-square progress ring. A full accent ring means selected; a partial
-// one means that game is downloading.
+// rounded-square frame. Progress uses Material 3's circular progress
+// indicator; an unknown-duration phase renders it indeterminate.
 component GameLogo inherits Rectangle {
     in property <image> logo;
     in property <string> name;
     in property <bool> selected;
     in property <bool> busy;
     in property <float> progress;
-    in property <color> accent;
     callback clicked;
 
     width: 96px;
     height: 68px;
     background: transparent;
 
-    property <float> ring-progress: root.selected ? 1 : root.busy ? root.progress : 0;
-    property <length> ring-x: (root.width - 56px) / 2;
+    property <bool> indeterminate: root.busy && root.progress <= 0;
 
-    ring-bg := Path {
-        x: root.ring-x;
+    CircularProgressIndicator {
+        x: (root.width - 56px) / 2;
         y: 6px;
         width: 56px;
         height: 56px;
-        viewbox-width: 56;
-        viewbox-height: 56;
-        commands: "M28 3 H39 A14 14 0 0 1 53 17 V39 A14 14 0 0 1 39 53 H17 A14 14 0 0 1 3 39 V17 A14 14 0 0 1 17 3 H28";
-        stroke: root.selected ? root.accent.with_alpha(0.28) : #ffffff.with_alpha(0.13);
-        stroke-width: 3px;
-        fill: transparent;
-    }
-
-    ring-fill := Path {
-        x: root.ring-x;
-        y: 6px;
-        width: 56px;
-        height: 56px;
-        viewbox-width: 56;
-        viewbox-height: 56;
-        commands: "M28 3 H39 A14 14 0 0 1 53 17 V39 A14 14 0 0 1 39 53 H17 A14 14 0 0 1 3 39 V17 A14 14 0 0 1 17 3 H28";
-        stroke: root.accent;
-        stroke-width: 3px;
-        fill: transparent;
-        stroke-dash-array: [176px];
-        stroke-dash-offset: (1 - root.ring-progress) * 176px;
+        indeterminate: root.indeterminate;
+        progress: root.selected ? 1 : root.busy ? root.progress : 0;
     }
 
     Rectangle {
-        x: root.ring-x + 8px;
+        x: (root.width - 56px) / 2 + 8px;
         y: 14px;
         width: 40px;
         height: 40px;
         border-radius: 11px;
         clip: true;
-        background: MaterialPalette.surface_container_high;
+        background: MaterialPalette.surface-container-high;
         Image {
             width: 100%;
             height: 100%;
@@ -80,62 +70,7 @@ component GameLogo inherits Rectangle {
 
     states [
         hovered when touch.has-hover : {
-            ring-bg.stroke: root.accent.with_alpha(0.45);
-        }
-    ]
-}
-
-// The primary action: a pill that the bubble progress fills while a download
-// runs, matching the web app's play button.
-component PrimaryAction inherits Rectangle {
-    in property <string> text;
-    in property <bool> enabled: true;
-    in property <bool> filling: false;
-    in property <float> progress;
-    in property <bool> animated: true;
-    in property <color> accent: MaterialPalette.primary;
-    in property <color> on-accent: MaterialPalette.on_primary;
-    callback clicked;
-
-    height: 56px;
-    min-width: 248px;
-    border-radius: 28px;
-    clip: true;
-    background: root.filling ? #191820 : root.accent;
-    opacity: root.enabled ? 1 : 0.45;
-
-    BubbleProgress {
-        visible: root.filling;
-        progress: root.progress;
-        animated: root.animated;
-        accent: root.accent;
-        corner-radius: root.border-radius;
-    }
-
-    Text {
-        x: 24px;
-        width: parent.width - 48px;
-        height: 100%;
-        text: root.text;
-        color: root.filling ? #ffffff : root.on-accent;
-        font-size: 15px;
-        font-weight: 600;
-        horizontal-alignment: center;
-        vertical-alignment: center;
-    }
-
-    touch := TouchArea {
-        enabled: root.enabled;
-        accessible-role: button;
-        accessible-label: root.text;
-        accessible-enabled: root.enabled;
-        accessible-action-default => { if (root.enabled) { root.clicked(); } }
-        clicked => { if (root.enabled) { root.clicked(); } }
-    }
-
-    states [
-        hovered when touch.has-hover && root.enabled : {
-            opacity: 0.92;
+            opacity: 0.86;
         }
     ]
 }
@@ -174,7 +109,7 @@ export component AppWindow inherits MaterialWindow {
     in property <string> diagnostic-text;
     in property <float> progress;
     in property <bool> busy;
-    in property <bool> primary-filling;
+    in property <bool> show-progress;
     in property <bool> primary-enabled: false;
 
     callback select-game(int, int);
@@ -239,7 +174,6 @@ export component AppWindow inherits MaterialWindow {
                     selected: root.game-index == 0;
                     busy: root.arknights-busy;
                     progress: root.arknights-progress;
-                    accent: #f2b544;
                     clicked => { root.game-index = 0; root.select-game(0, root.region-index); }
                 }
 
@@ -249,7 +183,6 @@ export component AppWindow inherits MaterialWindow {
                     selected: root.game-index == 1;
                     busy: root.stella-busy;
                     progress: root.stella-progress;
-                    accent: #cebdff;
                     clicked => { root.game-index = 1; root.select-game(1, root.region-index); }
                 }
 
@@ -340,11 +273,15 @@ export component AppWindow inherits MaterialWindow {
                             color: MaterialPalette.on-surface-variant;
                             wrap: word-wrap;
                         }
-                        Text {
-                            text: root.transfer-text;
-                            color: MaterialPalette.on-surface-variant;
-                            font-size: 12px;
-                            font-family: "Consolas";
+                        if root.show-progress && root.progress > 0 : VerticalLayout {
+                            spacing: 8px;
+                            LinearProgressIndicator { progress: root.progress; }
+                            Text {
+                                text: root.transfer-text;
+                                color: MaterialPalette.on-surface-variant;
+                                font-size: 12px;
+                                font-family: "Consolas";
+                            }
                         }
                         Text {
                             text: root.game-path;
@@ -354,14 +291,9 @@ export component AppWindow inherits MaterialWindow {
                         }
                         HorizontalLayout {
                             spacing: 12px;
-                            PrimaryAction {
+                            FilledButton {
                                 text: root.primary-text;
                                 enabled: root.primary-enabled;
-                                filling: root.primary-filling;
-                                progress: root.progress;
-                                animated: !root.reduced-motion;
-                                accent: root.game-index == 0 ? #f2b544 : #cebdff;
-                                on-accent: root.game-index == 0 ? #402d00 : #35265d;
                                 clicked => { root.action("primary"); }
                             }
                             OutlineButton {

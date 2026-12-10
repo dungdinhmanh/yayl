@@ -85,7 +85,7 @@ fn display(ui: &AppWindow, s: &Snapshot) {
         .into(),
     );
     ui.set_progress(s.progress);
-    ui.set_primary_filling(matches!(
+    ui.set_show_progress(matches!(
         s.status,
         Status::Preparing | Status::Downloading | Status::Verifying | Status::Paused
     ));
