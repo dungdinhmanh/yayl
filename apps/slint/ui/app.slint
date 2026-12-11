@@ -9,8 +9,8 @@ import {
     TextButton,
     TextField,
     Switch,
-    LinearProgressIndicator,
-    CircularProgressIndicator,
+    LinearWavyProgressIndicator,
+    CircularWavyProgressIndicator,
 } from "@material";
 
 export global Strings {
@@ -44,6 +44,18 @@ component GameLogo inherits Rectangle {
         background: root.selected ? MaterialPalette.secondary-container : transparent;
     }
 
+    // The wavy ring is drawn under the 40px logo tile so its troughs pass
+    // behind the tile and the wave only reads as an outline around the icon.
+    CircularWavyProgressIndicator {
+        x: (root.width - 64px) / 2;
+        y: 2px;
+        width: 64px;
+        height: 64px;
+        visible: root.busy;
+        indeterminate: root.indeterminate;
+        progress: root.progress;
+    }
+
     Rectangle {
         x: (root.width - 56px) / 2 + 8px;
         y: 14px;
@@ -69,16 +81,6 @@ component GameLogo inherits Rectangle {
         border-radius: 16px;
         background: MaterialPalette.on-surface.with_alpha(8%);
         visible: touch.has-hover;
-    }
-
-    CircularProgressIndicator {
-        x: (root.width - 56px) / 2;
-        y: 6px;
-        width: 56px;
-        height: 56px;
-        visible: root.busy;
-        indeterminate: root.indeterminate;
-        progress: root.progress;
     }
 
     touch := TouchArea {
@@ -300,7 +302,7 @@ export component AppWindow inherits MaterialWindow {
                         }
                         if root.show-progress && root.progress > 0 : VerticalLayout {
                             spacing: 8px;
-                            LinearProgressIndicator { progress: root.progress; }
+                            LinearWavyProgressIndicator { progress: root.progress; }
                             Text {
                                 text: root.transfer-text;
                                 color: MaterialPalette.on-surface-variant;

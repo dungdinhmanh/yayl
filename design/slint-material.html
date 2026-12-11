@@ -21,17 +21,17 @@ button{border:0;background:transparent;color:inherit;cursor:pointer}
   transition:background 150ms linear}
 /* Selection is a tonal tile; the ring only reports download/verify progress. */
 .game.is-active{background:var(--selected)}
-/* Material 3 circular progress indicator: 4px track + stroked arc. */
-.game .ring{display:none;position:absolute;inset:0;width:56px;height:56px;pointer-events:none;
-  transform:rotate(-90deg);transform-origin:center}
+/* Material 3 Expressive circular wavy progress: 4px stroked wave, 2.2px amplitude. */
+.game .ring{display:none;position:absolute;inset:-4px;width:64px;height:64px;pointer-events:none;
+  overflow:visible;transform-box:view-box;transform-origin:center}
 .game.is-busy .ring{display:block}
-.game .ring circle{fill:none;stroke-width:4}
+.game .ring path,.game .ring circle{fill:none;stroke-width:4;stroke-linejoin:round}
 .game .ring .ring-track{stroke:var(--track)}
-.game .ring .ring-arc{stroke:var(--primary);stroke-linecap:round;stroke-dasharray:100;
-  stroke-dashoffset:calc(100 - var(--ring, 0) * 100);transition:stroke-dashoffset 200ms linear}
+.game .ring .ring-arc{stroke:var(--primary);stroke-linecap:round;stroke-dasharray:0 100;
+  transition:stroke-dasharray 200ms linear}
 .game.is-spinning .ring{animation:m3-spin 1.5s linear infinite}
-.game.is-spinning .ring .ring-arc{stroke-dasharray:50 50;stroke-dashoffset:0;transition:none}
-@keyframes m3-spin{from{transform:rotate(-90deg)}to{transform:rotate(270deg)}}
+.game.is-spinning .ring .ring-arc{stroke-dasharray:75 100;transition:none}
+@keyframes m3-spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
 .game img{width:40px;height:40px;border-radius:11px;background:#17202f;object-fit:contain;position:relative;z-index:1}
 .game.is-missing img{opacity:0}
 .game .initial{position:absolute;font-weight:700;color:var(--primary);z-index:0}
@@ -57,9 +57,15 @@ p{color:var(--muted);line-height:1.6}
   border-radius:999px;background:var(--primary);color:var(--on-primary);font-size:15px;font-weight:600;overflow:hidden;isolation:isolate}
 .play > span{position:relative;z-index:2}
 .play:disabled{opacity:.45;cursor:default}
-/* Material 3 linear progress indicator: 4px rounded track and fill. */
-.linear{position:relative;height:4px;border-radius:2px;background:var(--track);overflow:hidden}
-.linear span{position:absolute;inset:0 auto 0 0;background:var(--primary);border-radius:2px;transition:width 200ms linear}
+/* Material 3 Expressive wavy linear progress: 4px stroke, 3dp amplitude. */
+.linear{position:relative;height:12px;overflow:hidden}
+.linear svg{display:block;width:100%;height:12px;overflow:visible}
+.linear .wave-track,.linear .wave-active{fill:none;stroke-width:4;stroke-linecap:round;
+  vector-effect:non-scaling-stroke}
+.linear .wave-track{stroke:var(--track)}
+.linear .wave-active{stroke:var(--primary)}
+.linear .wave-anim{animation:m3-wave 1s linear infinite}
+@keyframes m3-wave{from{transform:translateX(0)}to{transform:translateX(-40px)}}
 
 code{font-family:Consolas,monospace;overflow-wrap:anywhere;color:var(--muted);font-size:12px}
 footer{color:var(--muted);font-size:12px;margin-top:24px}
@@ -68,8 +74,8 @@ dialog{background:var(--surface);color:inherit;border:1px solid #707b8d;border-r
 dialog::backdrop{background:#0008}
 label{display:flex;align-items:center;gap:16px;margin:16px 0}
 body[data-motion=reduced] .game,body[data-motion=reduced] .play{transition:none}
-body[data-motion=reduced] .game.is-spinning .ring{animation:none}
-@media(prefers-reduced-motion:reduce){.game,.play{transition:none}.game.is-spinning .ring{animation:none}}
+body[data-motion=reduced] .game.is-spinning .ring,body[data-motion=reduced] .linear .wave-anim{animation:none}
+@media(prefers-reduced-motion:reduce){.game,.play{transition:none}.game.is-spinning .ring,.linear .wave-anim{animation:none}}
 @media(max-width:900px){main{padding:20px}.hero{padding:28px 24px}h1{letter-spacing:-1px}}
 </style>
 </head>
@@ -78,17 +84,17 @@ body[data-motion=reduced] .game.is-spinning .ring{animation:none}
   <nav class="rail">
     <span class="brand">YAYL.</span>
     <button class="game is-active" data-game="arknights" type="button" title="Arknights" aria-pressed="true">
-      <svg class="ring" viewBox="0 0 56 56" aria-hidden="true">
-        <circle class="ring-track" cx="28" cy="28" r="26"/>
-        <circle class="ring-arc" cx="28" cy="28" r="26" pathLength="100"/>
+      <svg class="ring" viewBox="0 0 64 64" aria-hidden="true">
+        <circle class="ring-track" cx="32" cy="32" r="30"/>
+        <path class="ring-arc" d="" pathLength="100"/>
       </svg>
       <span class="initial" aria-hidden="true">A</span>
       <img src="assets/img/icons/arknights.ico" alt="Arknights" onerror="this.closest('.game').classList.add('is-missing')">
     </button>
     <button class="game" data-game="stella" type="button" title="Stella Sora" aria-pressed="false">
-      <svg class="ring" viewBox="0 0 56 56" aria-hidden="true">
-        <circle class="ring-track" cx="28" cy="28" r="26"/>
-        <circle class="ring-arc" cx="28" cy="28" r="26" pathLength="100"/>
+      <svg class="ring" viewBox="0 0 64 64" aria-hidden="true">
+        <circle class="ring-track" cx="32" cy="32" r="30"/>
+        <path class="ring-arc" d="" pathLength="100"/>
       </svg>
       <span class="initial" aria-hidden="true">S</span>
       <img src="assets/img/icons/stella.ico" alt="Stella Sora" onerror="this.closest('.game').classList.add('is-missing')">
@@ -115,7 +121,13 @@ body[data-motion=reduced] .game.is-spinning .ring{animation:none}
       </div>
       <p id="message"></p>
       <code id="path">~/Games/Arknights_EN</code>
-      <div class="linear" id="linear" hidden><span id="linear-fill"></span></div>
+      <div class="linear" id="linear" hidden>
+        <svg viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true">
+          <defs><clipPath id="linear-clip"><rect id="linear-clip-rect" x="0" y="0" width="0" height="12"/></clipPath></defs>
+          <path class="wave-track" d=""/>
+          <g clip-path="url(#linear-clip)"><g class="wave-anim"><path class="wave-active" d=""/></g></g>
+        </svg>
+      </div>
       <code id="progress-text"></code>
       <div class="actions">
         <button class="play" id="primary" type="button"><span id="primary-label"></span></button>
@@ -153,6 +165,51 @@ body[data-motion=reduced] .game.is-spinning .ring{animation:none}
 
   var primary = document.getElementById("primary");
 
+  // SVG wave paths mirror the native Material components: the ring uses eight
+  // wavelengths (2.2px amplitude) and the card uses a 40dp-equivalent wave.
+  function wavyCircle(size, amp, waves, samples) {
+    var c = size / 2, r = c - 2 - amp, d = "";
+    for (var i = 0; i <= samples; i++) {
+      var a = i / samples * Math.PI * 2 - Math.PI / 2;
+      var rr = r + amp * Math.sin(i / samples * Math.PI * 2 * waves);
+      d += (i ? " L" : "M") + (c + rr * Math.cos(a)).toFixed(2) + " " + (c + rr * Math.sin(a)).toFixed(2);
+    }
+    return d + " Z";
+  }
+
+  function wavyLine(height, amp, wavelength, from, to) {
+    var mid = height / 2, d = "M" + from + " " + mid, x = from;
+    while (x < to) {
+      d += " C" + (x + wavelength / 6) + " " + (mid - amp * 4 / 3)
+        + " " + (x + wavelength / 3) + " " + (mid - amp * 4 / 3)
+        + " " + (x + wavelength / 2) + " " + mid;
+      d += " C" + (x + wavelength * 2 / 3) + " " + (mid + amp * 4 / 3)
+        + " " + (x + wavelength * 5 / 6) + " " + (mid + amp * 4 / 3)
+        + " " + (x + wavelength) + " " + mid;
+      x += wavelength;
+    }
+    return d;
+  }
+
+  var ringPath = wavyCircle(64, 2.2, 8, 128);
+  document.querySelectorAll(".ring-arc").forEach(function (path) {
+    path.setAttribute("d", ringPath);
+  });
+
+  // The card wave is drawn in element pixels so its 40px wavelength matches the
+  // native component; rebuild it whenever the bar is shown or resized.
+  function buildWaveLine() {
+    var svg = document.querySelector(".linear svg");
+    var width = Math.max(40, Math.round(svg.getBoundingClientRect().width));
+    svg.setAttribute("viewBox", "0 0 " + width + " 12");
+    var linePath = wavyLine(12, 3, 40, -40, width + 40);
+    document.querySelectorAll(".wave-track, .wave-active").forEach(function (path) {
+      path.setAttribute("d", linePath);
+    });
+    return width;
+  }
+  window.addEventListener("resize", buildWaveLine);
+
   function render() {
     var t = copy[lang];
     document.documentElement.lang = lang;
@@ -179,7 +236,8 @@ body[data-motion=reduced] .game.is-spinning .ring{animation:none}
     document.getElementById("primary-label").textContent = t[action];
     primary.disabled = action === "busy";
     document.getElementById("linear").hidden = !(isFilling && percent > 0);
-    document.getElementById("linear-fill").style.width = percent + "%";
+    var waveWidth = buildWaveLine();
+    document.getElementById("linear-clip-rect").setAttribute("width", waveWidth * percent / 100);
     document.getElementById("progress-text").textContent = isFilling
       ? percent + "%  ·  " + (percent * 1.05).toFixed(1) + " / 105.0 MiB  ·  3.0 MiB/s"
       : "";
@@ -191,7 +249,8 @@ body[data-motion=reduced] .game.is-spinning .ring{animation:none}
       var indeterminate = busy && percent <= 0;
       card.classList.toggle("is-busy", busy);
       card.classList.toggle("is-spinning", indeterminate);
-      card.style.setProperty("--ring", String(busy ? percent / 100 : 0));
+      card.querySelector(".ring-arc").style.strokeDasharray =
+        busy ? (indeterminate ? "75 100" : percent + " 100") : "0 100";
     });
   }
 

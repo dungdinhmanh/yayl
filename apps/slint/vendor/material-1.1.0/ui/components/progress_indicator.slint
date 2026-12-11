@@ -6,6 +6,7 @@
 
 import { MaterialStyleMetrics } from "../styling/material_style_metrics.slint";
 import { MaterialPalette } from "../styling/material_palette.slint";
+import { MaterialAnimations } from "../styling/material_animations.slint";
 
 export component LinearProgressIndicator {
     in property <float> progress;
@@ -100,5 +101,334 @@ export component CircularProgressIndicator {
             sweep: true;
             large-arc: progress > 0.5;
         }
+    }
+}
+
+// One wavelength of a sine wave, drawn as two cubic half-waves. Repeating
+// this tile with a shared phase produces the M3 Expressive wavy indicator.
+component WaveTile inherits Path {
+    in property <length> tile-width;
+    in property <length> tile-height;
+    in property <length> wave-amplitude;
+    in property <length> line-thickness;
+    in property <color> line-color;
+
+    width: root.tile-width;
+    height: root.tile-height;
+    // Path defaults to `ImageFit.contain`, which letterboxes the viewbox and
+    // shrinks the wave inside its tile, leaving visible gaps at every seam.
+    // `preserve` keeps the coordinates 1:1, so neighbouring tiles line up.
+    fit: ImageFit.preserve;
+    stroke: root.line-color;
+    stroke-width: root.line-thickness;
+    stroke-line-cap: round;
+    fill: transparent;
+
+    property <float> w: root.tile-width / 1px;
+    property <float> mid: root.tile-height / 1px / 2;
+    // Cubic controls need 4/3 of the target amplitude to reach it.
+    property <float> control: root.wave-amplitude / 1px * 4 / 3;
+
+    MoveTo { x: 0; y: root.mid; }
+
+    CubicTo {
+        control-1-x: root.w / 6;
+        control-1-y: root.mid - root.control;
+        control-2-x: root.w / 3;
+        control-2-y: root.mid - root.control;
+        x: root.w / 2;
+        y: root.mid;
+    }
+
+    CubicTo {
+        control-1-x: root.w * 2 / 3;
+        control-1-y: root.mid + root.control;
+        control-2-x: root.w * 5 / 6;
+        control-2-y: root.mid + root.control;
+        x: root.w;
+        y: root.mid;
+    }
+}
+
+// M3 Expressive linear wavy progress: a 4dp stroked wave (3dp amplitude,
+// 40dp wavelength) that travels one wavelength per second. The active part is
+// clipped to `progress` with a rounded leading edge. Unknown duration slides a
+// 20dp-wavelength wave across the whole track.
+export component LinearWavyProgressIndicator {
+    in property <float> progress;
+    in property <bool> indeterminate;
+    in property <length> line-thickness: MaterialStyleMetrics.size_4;
+    in property <length> wave-amplitude: 3px;
+    in property <color> indicator-color: MaterialPalette.primary;
+    in property <color> track-color: MaterialPalette.surface_container_highest;
+
+    accessible-role: progress-indicator;
+    accessible-value: !root.indeterminate ? root.progress : "";
+    accessible-value-minimum: 0.0;
+    accessible-value-maximum: 1.0;
+    height: self.line-thickness + self.wave-amplitude * 2 + 2px;
+
+    // M3 flattens the wave below 10% and above 95% of the progress.
+    property <float> amp-scale:
+        self.indeterminate ? 1 : (self.progress <= 0.1 || self.progress >= 0.95 ? 0 : 1);
+    animate amp-scale {
+        duration: MaterialAnimations.reduced-motion ? 0ms : 200ms;
+    }
+
+    property <float> waves: self.indeterminate
+        ? min(32, max(1, round(self.width / 20px)))
+        : min(24, max(1, round(self.width / 40px)));
+    property <length> wavelength: self.width / self.waves;
+    property <float> cycle: MaterialAnimations.reduced-motion ? 0 : mod(animation-tick() / 1s, 1);
+    property <length> phase: root.cycle * root.wavelength;
+    property <length> active-width:
+        self.indeterminate ? self.width : self.width * clamp(self.progress, 0, 1);
+
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        clip: true;
+
+        for i in 40 : WaveTile {
+            x: (i - 1) * root.wavelength - root.phase;
+            tile-width: root.wavelength;
+            tile-height: root.height;
+            wave-amplitude: root.wave-amplitude * root.amp-scale;
+            line-thickness: root.line-thickness;
+            line-color: root.track-color;
+        }
+
+        if root.indeterminate || root.progress > 0 : Rectangle {
+            x: 0;
+            y: 0;
+            width: root.active-width;
+            height: 100%;
+            clip: true;
+            border-radius: root.height / 2;
+
+            for i in 40 : WaveTile {
+                x: (i - 1) * root.wavelength - root.phase;
+                tile-width: root.wavelength;
+                tile-height: root.height;
+                wave-amplitude: root.wave-amplitude * root.amp-scale;
+                line-thickness: root.line-thickness;
+                line-color: root.indicator-color;
+            }
+        }
+    }
+}
+
+// M3 Expressive circular wavy progress: the active arc is a sampled circle
+// whose radius oscillates by the waveform. A plain ring marks the track; the
+// active arc rotates while the duration is unknown. The wave travels one
+// wavelength per second for known progress.
+export component CircularWavyProgressIndicator {
+    in property <float> progress;
+    in property <bool> indeterminate;
+    in property <length> line-thickness: MaterialStyleMetrics.size_4;
+    in property <length> wave-amplitude: 2.2px;
+    in property <color> indicator-color: MaterialPalette.primary;
+    in property <color> track-color: MaterialPalette.surface_container_highest;
+
+    accessible-role: progress-indicator;
+    accessible-value: !root.indeterminate ? root.progress : "";
+    accessible-value-minimum: 0.0;
+    accessible-value-maximum: 1.0;
+    width: self.height;
+    min-height: MaterialStyleMetrics.size_40;
+
+    property <float> shown: self.indeterminate ? 0.75 : clamp(self.progress, 0, 1);
+    property <float> amp-scale:
+        self.indeterminate ? 1 : (self.progress <= 0.1 || self.progress >= 0.95 ? 0 : 1);
+    animate amp-scale {
+        duration: MaterialAnimations.reduced-motion ? 0ms : 200ms;
+    }
+
+    property <float> size-px: self.width / 1px;
+    property <float> thickness-px: self.line-thickness / 1px;
+    property <float> amp-px: self.wave-amplitude / 1px * self.amp-scale;
+    property <float> radius: self.size-px / 2 - self.thickness-px / 2 - self.amp-px;
+    property <float> cx: self.size-px / 2;
+    property <float> cy: self.size-px / 2;
+
+    property <angle> wave-shift:
+        self.indeterminate || MaterialAnimations.reduced-motion
+            ? 0deg
+            : mod(animation-tick() / 1s, 1) * 360deg;
+    property <angle> spin:
+        self.indeterminate && !MaterialAnimations.reduced-motion
+            ? mod(animation-tick() / 1.5s, 1) * 360deg
+            : 0deg;
+
+    // 128 samples around the ring keep the sine smooth at rail sizes. Each
+    // sample's normalized position is clamped to the active arc, so points past
+    // `shown` collapse onto its end angle and the stroke ends exactly at the
+    // progress. Slint does not support `for` inside Path yet (slint-ui#754), so
+    // the samples below are expanded by hand.
+    function wave-x(t: float) -> float {
+        return root.cx + (root.radius + root.amp-px * sin(t * 360deg * 8 + root.wave-shift)) * cos(t * 360deg - 90deg);
+    }
+
+    function wave-y(t: float) -> float {
+        return root.cy + (root.radius + root.amp-px * sin(t * 360deg * 8 + root.wave-shift)) * sin(t * 360deg - 90deg);
+    }
+
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        border-width: root.line-thickness;
+        border-color: root.track-color;
+        border-radius: min(self.width, self.height) / 2;
+    }
+
+    Path {
+        width: 100%;
+        height: 100%;
+        // Same reason as WaveTile: keep the sampled coordinates 1:1 with the
+        // 64dp box instead of letting Path letterbox them.
+        fit: ImageFit.preserve;
+        stroke: root.indicator-color;
+        stroke-width: root.line-thickness;
+        stroke-line-cap: round;
+        fill: transparent;
+        transform-rotation: root.spin;
+        transform-origin: { x: self.width / 2, y: self.height / 2 };
+        visible: root.indeterminate || root.progress > 0;
+
+        MoveTo {
+            x: root.cx;
+            y: root.cy - root.radius;
+        }
+
+        // BEGIN GENERATED WAVE SAMPLES (i = 1..128, t = i / 128)
+        LineTo { x: root.wave-x(min(0.007813, root.shown)); y: root.wave-y(min(0.007813, root.shown)); }
+        LineTo { x: root.wave-x(min(0.015625, root.shown)); y: root.wave-y(min(0.015625, root.shown)); }
+        LineTo { x: root.wave-x(min(0.023438, root.shown)); y: root.wave-y(min(0.023438, root.shown)); }
+        LineTo { x: root.wave-x(min(0.031250, root.shown)); y: root.wave-y(min(0.031250, root.shown)); }
+        LineTo { x: root.wave-x(min(0.039063, root.shown)); y: root.wave-y(min(0.039063, root.shown)); }
+        LineTo { x: root.wave-x(min(0.046875, root.shown)); y: root.wave-y(min(0.046875, root.shown)); }
+        LineTo { x: root.wave-x(min(0.054688, root.shown)); y: root.wave-y(min(0.054688, root.shown)); }
+        LineTo { x: root.wave-x(min(0.062500, root.shown)); y: root.wave-y(min(0.062500, root.shown)); }
+        LineTo { x: root.wave-x(min(0.070313, root.shown)); y: root.wave-y(min(0.070313, root.shown)); }
+        LineTo { x: root.wave-x(min(0.078125, root.shown)); y: root.wave-y(min(0.078125, root.shown)); }
+        LineTo { x: root.wave-x(min(0.085938, root.shown)); y: root.wave-y(min(0.085938, root.shown)); }
+        LineTo { x: root.wave-x(min(0.093750, root.shown)); y: root.wave-y(min(0.093750, root.shown)); }
+        LineTo { x: root.wave-x(min(0.101563, root.shown)); y: root.wave-y(min(0.101563, root.shown)); }
+        LineTo { x: root.wave-x(min(0.109375, root.shown)); y: root.wave-y(min(0.109375, root.shown)); }
+        LineTo { x: root.wave-x(min(0.117188, root.shown)); y: root.wave-y(min(0.117188, root.shown)); }
+        LineTo { x: root.wave-x(min(0.125000, root.shown)); y: root.wave-y(min(0.125000, root.shown)); }
+        LineTo { x: root.wave-x(min(0.132813, root.shown)); y: root.wave-y(min(0.132813, root.shown)); }
+        LineTo { x: root.wave-x(min(0.140625, root.shown)); y: root.wave-y(min(0.140625, root.shown)); }
+        LineTo { x: root.wave-x(min(0.148438, root.shown)); y: root.wave-y(min(0.148438, root.shown)); }
+        LineTo { x: root.wave-x(min(0.156250, root.shown)); y: root.wave-y(min(0.156250, root.shown)); }
+        LineTo { x: root.wave-x(min(0.164063, root.shown)); y: root.wave-y(min(0.164063, root.shown)); }
+        LineTo { x: root.wave-x(min(0.171875, root.shown)); y: root.wave-y(min(0.171875, root.shown)); }
+        LineTo { x: root.wave-x(min(0.179688, root.shown)); y: root.wave-y(min(0.179688, root.shown)); }
+        LineTo { x: root.wave-x(min(0.187500, root.shown)); y: root.wave-y(min(0.187500, root.shown)); }
+        LineTo { x: root.wave-x(min(0.195313, root.shown)); y: root.wave-y(min(0.195313, root.shown)); }
+        LineTo { x: root.wave-x(min(0.203125, root.shown)); y: root.wave-y(min(0.203125, root.shown)); }
+        LineTo { x: root.wave-x(min(0.210938, root.shown)); y: root.wave-y(min(0.210938, root.shown)); }
+        LineTo { x: root.wave-x(min(0.218750, root.shown)); y: root.wave-y(min(0.218750, root.shown)); }
+        LineTo { x: root.wave-x(min(0.226563, root.shown)); y: root.wave-y(min(0.226563, root.shown)); }
+        LineTo { x: root.wave-x(min(0.234375, root.shown)); y: root.wave-y(min(0.234375, root.shown)); }
+        LineTo { x: root.wave-x(min(0.242188, root.shown)); y: root.wave-y(min(0.242188, root.shown)); }
+        LineTo { x: root.wave-x(min(0.250000, root.shown)); y: root.wave-y(min(0.250000, root.shown)); }
+        LineTo { x: root.wave-x(min(0.257813, root.shown)); y: root.wave-y(min(0.257813, root.shown)); }
+        LineTo { x: root.wave-x(min(0.265625, root.shown)); y: root.wave-y(min(0.265625, root.shown)); }
+        LineTo { x: root.wave-x(min(0.273438, root.shown)); y: root.wave-y(min(0.273438, root.shown)); }
+        LineTo { x: root.wave-x(min(0.281250, root.shown)); y: root.wave-y(min(0.281250, root.shown)); }
+        LineTo { x: root.wave-x(min(0.289063, root.shown)); y: root.wave-y(min(0.289063, root.shown)); }
+        LineTo { x: root.wave-x(min(0.296875, root.shown)); y: root.wave-y(min(0.296875, root.shown)); }
+        LineTo { x: root.wave-x(min(0.304688, root.shown)); y: root.wave-y(min(0.304688, root.shown)); }
+        LineTo { x: root.wave-x(min(0.312500, root.shown)); y: root.wave-y(min(0.312500, root.shown)); }
+        LineTo { x: root.wave-x(min(0.320313, root.shown)); y: root.wave-y(min(0.320313, root.shown)); }
+        LineTo { x: root.wave-x(min(0.328125, root.shown)); y: root.wave-y(min(0.328125, root.shown)); }
+        LineTo { x: root.wave-x(min(0.335938, root.shown)); y: root.wave-y(min(0.335938, root.shown)); }
+        LineTo { x: root.wave-x(min(0.343750, root.shown)); y: root.wave-y(min(0.343750, root.shown)); }
+        LineTo { x: root.wave-x(min(0.351563, root.shown)); y: root.wave-y(min(0.351563, root.shown)); }
+        LineTo { x: root.wave-x(min(0.359375, root.shown)); y: root.wave-y(min(0.359375, root.shown)); }
+        LineTo { x: root.wave-x(min(0.367188, root.shown)); y: root.wave-y(min(0.367188, root.shown)); }
+        LineTo { x: root.wave-x(min(0.375000, root.shown)); y: root.wave-y(min(0.375000, root.shown)); }
+        LineTo { x: root.wave-x(min(0.382813, root.shown)); y: root.wave-y(min(0.382813, root.shown)); }
+        LineTo { x: root.wave-x(min(0.390625, root.shown)); y: root.wave-y(min(0.390625, root.shown)); }
+        LineTo { x: root.wave-x(min(0.398438, root.shown)); y: root.wave-y(min(0.398438, root.shown)); }
+        LineTo { x: root.wave-x(min(0.406250, root.shown)); y: root.wave-y(min(0.406250, root.shown)); }
+        LineTo { x: root.wave-x(min(0.414063, root.shown)); y: root.wave-y(min(0.414063, root.shown)); }
+        LineTo { x: root.wave-x(min(0.421875, root.shown)); y: root.wave-y(min(0.421875, root.shown)); }
+        LineTo { x: root.wave-x(min(0.429688, root.shown)); y: root.wave-y(min(0.429688, root.shown)); }
+        LineTo { x: root.wave-x(min(0.437500, root.shown)); y: root.wave-y(min(0.437500, root.shown)); }
+        LineTo { x: root.wave-x(min(0.445313, root.shown)); y: root.wave-y(min(0.445313, root.shown)); }
+        LineTo { x: root.wave-x(min(0.453125, root.shown)); y: root.wave-y(min(0.453125, root.shown)); }
+        LineTo { x: root.wave-x(min(0.460938, root.shown)); y: root.wave-y(min(0.460938, root.shown)); }
+        LineTo { x: root.wave-x(min(0.468750, root.shown)); y: root.wave-y(min(0.468750, root.shown)); }
+        LineTo { x: root.wave-x(min(0.476563, root.shown)); y: root.wave-y(min(0.476563, root.shown)); }
+        LineTo { x: root.wave-x(min(0.484375, root.shown)); y: root.wave-y(min(0.484375, root.shown)); }
+        LineTo { x: root.wave-x(min(0.492188, root.shown)); y: root.wave-y(min(0.492188, root.shown)); }
+        LineTo { x: root.wave-x(min(0.500000, root.shown)); y: root.wave-y(min(0.500000, root.shown)); }
+        LineTo { x: root.wave-x(min(0.507813, root.shown)); y: root.wave-y(min(0.507813, root.shown)); }
+        LineTo { x: root.wave-x(min(0.515625, root.shown)); y: root.wave-y(min(0.515625, root.shown)); }
+        LineTo { x: root.wave-x(min(0.523438, root.shown)); y: root.wave-y(min(0.523438, root.shown)); }
+        LineTo { x: root.wave-x(min(0.531250, root.shown)); y: root.wave-y(min(0.531250, root.shown)); }
+        LineTo { x: root.wave-x(min(0.539063, root.shown)); y: root.wave-y(min(0.539063, root.shown)); }
+        LineTo { x: root.wave-x(min(0.546875, root.shown)); y: root.wave-y(min(0.546875, root.shown)); }
+        LineTo { x: root.wave-x(min(0.554688, root.shown)); y: root.wave-y(min(0.554688, root.shown)); }
+        LineTo { x: root.wave-x(min(0.562500, root.shown)); y: root.wave-y(min(0.562500, root.shown)); }
+        LineTo { x: root.wave-x(min(0.570313, root.shown)); y: root.wave-y(min(0.570313, root.shown)); }
+        LineTo { x: root.wave-x(min(0.578125, root.shown)); y: root.wave-y(min(0.578125, root.shown)); }
+        LineTo { x: root.wave-x(min(0.585938, root.shown)); y: root.wave-y(min(0.585938, root.shown)); }
+        LineTo { x: root.wave-x(min(0.593750, root.shown)); y: root.wave-y(min(0.593750, root.shown)); }
+        LineTo { x: root.wave-x(min(0.601563, root.shown)); y: root.wave-y(min(0.601563, root.shown)); }
+        LineTo { x: root.wave-x(min(0.609375, root.shown)); y: root.wave-y(min(0.609375, root.shown)); }
+        LineTo { x: root.wave-x(min(0.617188, root.shown)); y: root.wave-y(min(0.617188, root.shown)); }
+        LineTo { x: root.wave-x(min(0.625000, root.shown)); y: root.wave-y(min(0.625000, root.shown)); }
+        LineTo { x: root.wave-x(min(0.632813, root.shown)); y: root.wave-y(min(0.632813, root.shown)); }
+        LineTo { x: root.wave-x(min(0.640625, root.shown)); y: root.wave-y(min(0.640625, root.shown)); }
+        LineTo { x: root.wave-x(min(0.648438, root.shown)); y: root.wave-y(min(0.648438, root.shown)); }
+        LineTo { x: root.wave-x(min(0.656250, root.shown)); y: root.wave-y(min(0.656250, root.shown)); }
+        LineTo { x: root.wave-x(min(0.664063, root.shown)); y: root.wave-y(min(0.664063, root.shown)); }
+        LineTo { x: root.wave-x(min(0.671875, root.shown)); y: root.wave-y(min(0.671875, root.shown)); }
+        LineTo { x: root.wave-x(min(0.679688, root.shown)); y: root.wave-y(min(0.679688, root.shown)); }
+        LineTo { x: root.wave-x(min(0.687500, root.shown)); y: root.wave-y(min(0.687500, root.shown)); }
+        LineTo { x: root.wave-x(min(0.695313, root.shown)); y: root.wave-y(min(0.695313, root.shown)); }
+        LineTo { x: root.wave-x(min(0.703125, root.shown)); y: root.wave-y(min(0.703125, root.shown)); }
+        LineTo { x: root.wave-x(min(0.710938, root.shown)); y: root.wave-y(min(0.710938, root.shown)); }
+        LineTo { x: root.wave-x(min(0.718750, root.shown)); y: root.wave-y(min(0.718750, root.shown)); }
+        LineTo { x: root.wave-x(min(0.726563, root.shown)); y: root.wave-y(min(0.726563, root.shown)); }
+        LineTo { x: root.wave-x(min(0.734375, root.shown)); y: root.wave-y(min(0.734375, root.shown)); }
+        LineTo { x: root.wave-x(min(0.742188, root.shown)); y: root.wave-y(min(0.742188, root.shown)); }
+        LineTo { x: root.wave-x(min(0.750000, root.shown)); y: root.wave-y(min(0.750000, root.shown)); }
+        LineTo { x: root.wave-x(min(0.757813, root.shown)); y: root.wave-y(min(0.757813, root.shown)); }
+        LineTo { x: root.wave-x(min(0.765625, root.shown)); y: root.wave-y(min(0.765625, root.shown)); }
+        LineTo { x: root.wave-x(min(0.773438, root.shown)); y: root.wave-y(min(0.773438, root.shown)); }
+        LineTo { x: root.wave-x(min(0.781250, root.shown)); y: root.wave-y(min(0.781250, root.shown)); }
+        LineTo { x: root.wave-x(min(0.789063, root.shown)); y: root.wave-y(min(0.789063, root.shown)); }
+        LineTo { x: root.wave-x(min(0.796875, root.shown)); y: root.wave-y(min(0.796875, root.shown)); }
+        LineTo { x: root.wave-x(min(0.804688, root.shown)); y: root.wave-y(min(0.804688, root.shown)); }
+        LineTo { x: root.wave-x(min(0.812500, root.shown)); y: root.wave-y(min(0.812500, root.shown)); }
+        LineTo { x: root.wave-x(min(0.820313, root.shown)); y: root.wave-y(min(0.820313, root.shown)); }
+        LineTo { x: root.wave-x(min(0.828125, root.shown)); y: root.wave-y(min(0.828125, root.shown)); }
+        LineTo { x: root.wave-x(min(0.835938, root.shown)); y: root.wave-y(min(0.835938, root.shown)); }
+        LineTo { x: root.wave-x(min(0.843750, root.shown)); y: root.wave-y(min(0.843750, root.shown)); }
+        LineTo { x: root.wave-x(min(0.851563, root.shown)); y: root.wave-y(min(0.851563, root.shown)); }
+        LineTo { x: root.wave-x(min(0.859375, root.shown)); y: root.wave-y(min(0.859375, root.shown)); }
+        LineTo { x: root.wave-x(min(0.867188, root.shown)); y: root.wave-y(min(0.867188, root.shown)); }
+        LineTo { x: root.wave-x(min(0.875000, root.shown)); y: root.wave-y(min(0.875000, root.shown)); }
+        LineTo { x: root.wave-x(min(0.882813, root.shown)); y: root.wave-y(min(0.882813, root.shown)); }
+        LineTo { x: root.wave-x(min(0.890625, root.shown)); y: root.wave-y(min(0.890625, root.shown)); }
+        LineTo { x: root.wave-x(min(0.898438, root.shown)); y: root.wave-y(min(0.898438, root.shown)); }
+        LineTo { x: root.wave-x(min(0.906250, root.shown)); y: root.wave-y(min(0.906250, root.shown)); }
+        LineTo { x: root.wave-x(min(0.914063, root.shown)); y: root.wave-y(min(0.914063, root.shown)); }
+        LineTo { x: root.wave-x(min(0.921875, root.shown)); y: root.wave-y(min(0.921875, root.shown)); }
+        LineTo { x: root.wave-x(min(0.929688, root.shown)); y: root.wave-y(min(0.929688, root.shown)); }
+        LineTo { x: root.wave-x(min(0.937500, root.shown)); y: root.wave-y(min(0.937500, root.shown)); }
+        LineTo { x: root.wave-x(min(0.945313, root.shown)); y: root.wave-y(min(0.945313, root.shown)); }
+        LineTo { x: root.wave-x(min(0.953125, root.shown)); y: root.wave-y(min(0.953125, root.shown)); }
+        LineTo { x: root.wave-x(min(0.960938, root.shown)); y: root.wave-y(min(0.960938, root.shown)); }
+        LineTo { x: root.wave-x(min(0.968750, root.shown)); y: root.wave-y(min(0.968750, root.shown)); }
+        LineTo { x: root.wave-x(min(0.976563, root.shown)); y: root.wave-y(min(0.976563, root.shown)); }
+        LineTo { x: root.wave-x(min(0.984375, root.shown)); y: root.wave-y(min(0.984375, root.shown)); }
+        LineTo { x: root.wave-x(min(0.992188, root.shown)); y: root.wave-y(min(0.992188, root.shown)); }
+        LineTo { x: root.wave-x(min(1.000000, root.shown)); y: root.wave-y(min(1.000000, root.shown)); }
+        // END GENERATED WAVE SAMPLES
     }
 }
