@@ -7,20 +7,24 @@
 <link rel="stylesheet" href="assets/css/tokens.css">
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#141218;color:#e6e0e9;font:14px system-ui,sans-serif;
-  --primary:#f2b544;--on-primary:#402d00;--container:#594400;--on-container:#ffdf9c;--surface:#211f26;--muted:#cac4d0;--track:#594400}
-body[data-game=stella]{--primary:#cebdff;--on-primary:#35265d;--container:#4d3d75;--on-container:#eaddff;--track:#4d3d75;--accent-rgb:155,140,255}
+body{margin:0;background:#06080d;color:#f7f9fc;font:14px system-ui,sans-serif;
+  --primary:#f2b544;--on-primary:#402d00;--container:#594400;--on-container:#ffdf9c;--surface:#111826;--muted:#b8c2d1;--track:#1c2638;--selected:#51452d}
+body[data-game=stella]{--primary:#cebdff;--on-primary:#35265d;--container:#4d3d75;--on-container:#eaddff;--selected:#4a4458;--accent-rgb:155,140,255}
 button,select,input{font:inherit}
 button{border:0;background:transparent;color:inherit;cursor:pointer}
 :focus-visible{outline:3px solid var(--primary);outline-offset:3px}
 .app{display:grid;grid-template-columns:96px 1fr;min-height:100vh}
 /* Web-app rail: logos only, each with a Material 3 circular progress indicator. */
-.rail{background:#1d1b20;padding:16px 0;display:flex;flex-direction:column;align-items:center;gap:10px}
+.rail{background:#0b0f17;padding:16px 0;display:flex;flex-direction:column;align-items:center;gap:10px}
 .brand{font-size:22px;font-weight:700;color:var(--primary);height:48px;display:grid;place-items:center}
-.game{position:relative;width:56px;height:56px;display:grid;place-items:center;border-radius:16px;--ring:0}
-/* Material 3 circular progress indicator: 4px track + determinate arc. */
-.game .ring{position:absolute;inset:0;width:56px;height:56px;pointer-events:none;
+.game{position:relative;width:56px;height:56px;display:grid;place-items:center;border-radius:16px;--ring:0;
+  transition:background 150ms linear}
+/* Selection is a tonal tile; the ring only reports download/verify progress. */
+.game.is-active{background:var(--selected)}
+/* Material 3 circular progress indicator: 4px track + stroked arc. */
+.game .ring{display:none;position:absolute;inset:0;width:56px;height:56px;pointer-events:none;
   transform:rotate(-90deg);transform-origin:center}
+.game.is-busy .ring{display:block}
 .game .ring circle{fill:none;stroke-width:4}
 .game .ring .ring-track{stroke:var(--track)}
 .game .ring .ring-arc{stroke:var(--primary);stroke-linecap:round;stroke-dasharray:100;
@@ -28,7 +32,7 @@ button{border:0;background:transparent;color:inherit;cursor:pointer}
 .game.is-spinning .ring{animation:m3-spin 1.5s linear infinite}
 .game.is-spinning .ring .ring-arc{stroke-dasharray:50 50;stroke-dashoffset:0;transition:none}
 @keyframes m3-spin{from{transform:rotate(-90deg)}to{transform:rotate(270deg)}}
-.game img{width:40px;height:40px;border-radius:11px;background:#2b2930;object-fit:contain;position:relative;z-index:1}
+.game img{width:40px;height:40px;border-radius:11px;background:#17202f;object-fit:contain;position:relative;z-index:1}
 .game.is-missing img{opacity:0}
 .game .initial{position:absolute;font-weight:700;color:var(--primary);z-index:0}
 .game:hover{transform:scale(1.04)}
@@ -38,8 +42,8 @@ header{display:flex;align-items:center;justify-content:space-between;gap:16px;he
 h1{font-size:clamp(32px,5vw,64px);font-weight:500;letter-spacing:-2px;margin:0}
 h2{font-size:22px;font-weight:500;margin:0}
 p{color:var(--muted);line-height:1.6}
-.title{font-size:20px;color:#e6e0e9}
-.secondary{border:1px solid #938f99;border-radius:24px;padding:12px 22px;min-height:44px;color:var(--primary)}
+.title{font-size:20px;color:#f7f9fc}
+.secondary{border:1px solid #707b8d;border-radius:24px;padding:12px 22px;min-height:44px;color:var(--primary)}
 .secondary:hover{background:#ffffff10}
 .secondary:disabled{opacity:.38;cursor:default}
 .hero{padding:48px 32px;background:linear-gradient(120deg,var(--container),var(--surface));border-radius:28px;margin:24px 0;color:var(--on-container)}
@@ -59,8 +63,8 @@ p{color:var(--muted);line-height:1.6}
 
 code{font-family:Consolas,monospace;overflow-wrap:anywhere;color:var(--muted);font-size:12px}
 footer{color:var(--muted);font-size:12px;margin-top:24px}
-select,input[type=number]{background:#36343b;color:#e6e0e9;border:1px solid #938f99;border-radius:8px;padding:8px}
-dialog{background:var(--surface);color:inherit;border:1px solid #938f99;border-radius:28px;padding:32px;max-width:90vw}
+select,input[type=number]{background:#17202f;color:#f7f9fc;border:1px solid #707b8d;border-radius:8px;padding:8px}
+dialog{background:var(--surface);color:inherit;border:1px solid #707b8d;border-radius:28px;padding:32px;max-width:90vw}
 dialog::backdrop{background:#0008}
 label{display:flex;align-items:center;gap:16px;margin:16px 0}
 body[data-motion=reduced] .game,body[data-motion=reduced] .play{transition:none}
@@ -180,13 +184,14 @@ body[data-motion=reduced] .game.is-spinning .ring{animation:none}
       ? percent + "%  ·  " + (percent * 1.05).toFixed(1) + " / 105.0 MiB  ·  3.0 MiB/s"
       : "";
 
-    // Rail: full ring on the selected game, partial ring while another downloads.
+    // Rail: the ring reports this game's transfer progress, independent of selection.
     document.querySelectorAll(".game").forEach(function (card) {
       var active = card.dataset.game === document.body.dataset.game;
-      var busy = !active && filling.indexOf(state) >= 0;
+      var busy = active && isFilling;
       var indeterminate = busy && percent <= 0;
+      card.classList.toggle("is-busy", busy);
       card.classList.toggle("is-spinning", indeterminate);
-      card.style.setProperty("--ring", String(active ? 1 : busy ? percent / 100 : 0));
+      card.style.setProperty("--ring", String(busy ? percent / 100 : 0));
     });
   }
 

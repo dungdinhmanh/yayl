@@ -32,16 +32,16 @@ component GameLogo inherits Rectangle {
     height: 68px;
     background: transparent;
 
-    // The selected ring is the full accent selection ring, so it never spins.
-    property <bool> indeterminate: !root.selected && root.busy && root.progress <= 0;
+    // Selection is a tonal tile; the ring only reports download/verify progress.
+    property <bool> indeterminate: root.busy && root.progress <= 0;
 
-    CircularProgressIndicator {
+    Rectangle {
         x: (root.width - 56px) / 2;
         y: 6px;
         width: 56px;
         height: 56px;
-        indeterminate: root.indeterminate;
-        progress: root.selected ? 1 : root.busy ? root.progress : 0;
+        border-radius: 16px;
+        background: root.selected ? MaterialPalette.secondary-container : transparent;
     }
 
     Rectangle {
@@ -60,6 +60,27 @@ component GameLogo inherits Rectangle {
         }
     }
 
+    // M3 state layer instead of lowering the whole icon's opacity.
+    Rectangle {
+        x: (root.width - 56px) / 2;
+        y: 6px;
+        width: 56px;
+        height: 56px;
+        border-radius: 16px;
+        background: MaterialPalette.on-surface.with_alpha(8%);
+        visible: touch.has-hover;
+    }
+
+    CircularProgressIndicator {
+        x: (root.width - 56px) / 2;
+        y: 6px;
+        width: 56px;
+        height: 56px;
+        visible: root.busy;
+        indeterminate: root.indeterminate;
+        progress: root.progress;
+    }
+
     touch := TouchArea {
         accessible-role: button;
         accessible-label: root.name;
@@ -68,12 +89,6 @@ component GameLogo inherits Rectangle {
         accessible-action-default => { root.clicked(); }
         clicked => { root.clicked(); }
     }
-
-    states [
-        hovered when touch.has-hover : {
-            opacity: 0.86;
-        }
-    ]
 }
 
 export component AppWindow inherits MaterialWindow {
@@ -131,13 +146,22 @@ export component AppWindow inherits MaterialWindow {
         MaterialPalette.schemes.dark.onPrimaryContainer = root.game-index == 0 ? #ffdf9c : #eaddff;
         MaterialPalette.schemes.dark.secondaryContainer = root.game-index == 0 ? #51452d : #4a4458;
         MaterialPalette.schemes.dark.onSecondaryContainer = root.game-index == 0 ? #f5e0bb : #e8def8;
-        MaterialPalette.schemes.dark.background = #141218;
-        MaterialPalette.schemes.dark.surface = #141218;
-        MaterialPalette.schemes.dark.surfaceContainer = #211f26;
-        MaterialPalette.schemes.dark.surfaceContainerHigh = #2b2930;
-        MaterialPalette.schemes.dark.surfaceContainerLow = #1d1b20;
-        MaterialPalette.schemes.dark.onSurface = #e6e0e9;
-        MaterialPalette.schemes.dark.onSurfaceVariant = #cac4d0;
+        // Custom YAYL scheme: the deep-blue surfaces from design/assets/css/tokens.css,
+        // with the per-game accent as the M3 primary.
+        MaterialPalette.schemes.dark.background = #06080d;
+        MaterialPalette.schemes.dark.surface = #0b0f17;
+        MaterialPalette.schemes.dark.surfaceContainerLowest = #06080d;
+        MaterialPalette.schemes.dark.surfaceContainerLow = #0b0f17;
+        MaterialPalette.schemes.dark.surfaceContainer = #111826;
+        MaterialPalette.schemes.dark.surfaceContainerHigh = #17202f;
+        MaterialPalette.schemes.dark.surfaceContainerHighest = #1c2638;
+        MaterialPalette.schemes.dark.surfaceVariant = #17202f;
+        MaterialPalette.schemes.dark.onBackground = #f7f9fc;
+        MaterialPalette.schemes.dark.onSurface = #f7f9fc;
+        MaterialPalette.schemes.dark.onSurfaceVariant = #b8c2d1;
+        MaterialPalette.schemes.dark.outline = #707b8d;
+        MaterialPalette.schemes.dark.outlineVariant = #2a3446;
+        MaterialPalette.schemes.dark.surfaceTint = root.game-index == 0 ? #f2b544 : #cebdff;
     }
 
     changed reduced-motion => { MaterialAnimations.reduced-motion = root.reduced-motion; }

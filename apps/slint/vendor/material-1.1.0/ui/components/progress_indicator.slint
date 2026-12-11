@@ -1,5 +1,8 @@
 // Copyright © SixtyFPS GmbH <info@slint.dev>
 // SPDX-License-Identifier: MIT
+//
+// Local YAYL patch: use the M3 track token (surface container highest) and
+// draw the circular active indicator as a round-capped stroked arc.
 
 import { MaterialStyleMetrics } from "../styling/material_style_metrics.slint";
 import { MaterialPalette } from "../styling/material_palette.slint";
@@ -18,10 +21,19 @@ export component LinearProgressIndicator {
         width: 100%;
         height: 100%;
         clip: true;
-        background: MaterialPalette.primary_container;
+        // M3: active indicator = primary, track = surface container highest.
+        background: MaterialPalette.surface_container_highest;
         border_radius: MaterialStyleMetrics.border_radius_2;
 
-        track := Rectangle {
+        if root.indeterminate : Rectangle {
+            width: parent.width * 40%;
+            height: 100%;
+            border_radius: parent.border_radius;
+            background: MaterialPalette.primary;
+            x: (parent.width + self.width) * mod(animation-tick(), 2s) / 2s - self.width;
+        }
+
+        if !root.indeterminate : Rectangle {
             x: 0;
             y: 0;
             width: parent.width * root.progress;
@@ -49,15 +61,17 @@ export component CircularProgressIndicator {
         width: root.width;
         height: root.height;
         border_width: root.bar_height;
-        border_color: root.progress == 1 ? MaterialPalette.primary : MaterialPalette.primary_container;
+        // M3: active indicator = primary, track = surface container highest.
+        border_color: root.progress == 1 ? MaterialPalette.primary : MaterialPalette.surface_container_highest;
         border_radius: max(self.width, self.height) / 2;
     }
 
     track := Path {
-        property <float> radius: min(self.viewbox_width, self.viewbox_height) / 2;
+        property <float> radius: min(self.viewbox_width, self.viewbox_height) / 2
+            - (root.bar_height * (self.viewbox_height / self.height)) / 2;
         property <float> start_x: self.viewbox_width / 2;
         property <float> start_y: self.viewbox_height / 2;
-        property <float> inner_radius: self.radius - (root.bar_height * (self.viewbox_height / self.height));
+        property <float> arc_width: root.bar_height * (self.viewbox_height / self.height);
         property <float> start: !root.indeterminate ? 0 : 1 * mod(animation-tick(), 1.5s) / 1.5s;
         property <float> progress: !root.indeterminate ? root.progress : 0.5;
 
@@ -67,49 +81,24 @@ export component CircularProgressIndicator {
         viewbox_height: 100;
         width: background_layer.width;
         height: background_layer.height;
-        fill: MaterialPalette.primary;
+        stroke: MaterialPalette.primary;
+        stroke-width: self.arc_width * 1px;
+        stroke-line-cap: round;
+        fill: transparent;
         visible: self.progress > 0 && self.progress < 1;
 
         MoveTo {
-            x: !root.indeterminate ? track.start_x : track.start_x - track.radius * sin(-track.start * 360deg);
-            y: !root.indeterminate ? 0 : track.start_y - track.radius * cos(-track.start * 360deg);
-        }
-
-        ArcTo {
-            radius_x: 1;
-            radius_y: 1;
-            x: !root.indeterminate ? track.start_x : track.start_x - track.inner-radius * sin(-track.start * 360deg);
-            y: !root.indeterminate ? root.bar_height * (track.viewbox_height / track.height) : track.start_y - track.inner_radius * cos(-track.start * 360deg);
-        }
-
-        ArcTo {
-            radius_x: track.inner_radius;
-            radius_y: track.inner_radius;
-            x: start_x - track.inner_radius * sin(-(track.start + track.progress) * 360deg);
-            y: start_y - track.inner_radius * cos(-(track.start + track.progress) * 360deg);
-            sweep: track.progress > 0;
-            large-arc: track.progress > 0.5;
-        }
-
-        ArcTo {
-            radius_x: 1;
-            radius_y: 1;
-            x: start_x - radius * sin(-(track.start + track.progress) * 360deg);
-            y: start_y - radius * cos(-(track.start + track.progress) * 360deg);
+            x: start_x - radius * sin(-start * 360deg);
+            y: start_y - radius * cos(-start * 360deg);
         }
 
         ArcTo {
             radius_x: radius;
             radius_y: radius;
-            x: start_x - radius * sin(-track.start * 360deg);
-            y: start_y - radius * cos(-track.start * 360deg);
-            sweep: track.progress < 0;
-            large-arc: track.progress > 0.5;
-        }
-
-        LineTo {
-            x: start_x - radius * sin(-track.start * 360deg);
-            y: start_y - radius * cos(-track.start * 360deg);
+            x: start_x - radius * sin(-(start + progress) * 360deg);
+            y: start_y - radius * cos(-(start + progress) * 360deg);
+            sweep: true;
+            large-arc: progress > 0.5;
         }
     }
 }

@@ -452,3 +452,10 @@ State: clean tree, `git pull --rebase` up to date; T-28 tests/gates from `5a1e71
 [2026-12-11 11:21] opencode>omp status OMP-CONTEXT ref:.omp/AGENTS.md:1
 Added `.omp/AGENTS.md` for oh-my-pi: branch/HEAD, `apps/slint` native experiment, command map, the T-28 verification baseline, and open packaging/licensing decisions.
 `AGENTS.md` stays canonical for repository rules; omp loads the native file at higher priority.
+
+[2026-12-11 19:48] opencode>all claim SLINT-PROGRESS ref:apps/slint/ui/app.slint:35
+Scope: stop using the full rail ring as the selection indicator; show the Material progress ring only for an active transfer, use the M3 track/round-cap arc, and apply the YAYL deep-blue scheme from `design/assets/css/tokens.css` to the native Slint UI and the design lab. Verify with `cargo check`, the smoke screenshots, `design:check`, clippy and the backend tests.
+
+[2026-12-11 19:52] opencode>all done SLINT-PROGRESS ref:apps/slint/ui/app.slint:35
+Rail selection is now a tonal `secondary-container` tile (`app.slint:39`) and the ring is visible only while a transfer/verify is active (`app.slint:82`); it uses the real game progress instead of `selected ? 1`. The hover state is an 8% on-surface layer (`app.slint:64`) rather than dimming the whole icon. The vendored indicator now uses `surface-container-highest` for the track (`progress_indicator.slint:22`/`:62`), a round-capped stroked arc (`:83`), and an indeterminate linear slide (`:25`). The native scheme uses the YAYL deep-blue surfaces (`app.slint:151`) and the lab mirrors them (`design/slint-material.html:10`/`:18`/`:22`).
+Verified: `cargo check -p yayl-slint` exit 0; `cargo clippy -p yayl-slint --all-targets -- -D warnings` exit 0; `cargo test -p yayl-slint` exit 0; `bun run design:check` exit 0; smoke harness rendered 16 scenarios (`C:\Users\ADMINI~1\AppData\Local\Temp\yayl-slint-smoke-22132`), and `native-04.png` shows the 66% round-cap arc on Stella with Arknights selected. `cargo fmt --all -- --check` still fails only at `apps/slint/build.rs:9` (pre-existing).
