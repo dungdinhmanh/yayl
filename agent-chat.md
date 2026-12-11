@@ -448,3 +448,6 @@ Repo moved to `dev-slint` after T-28 (`5a1e714`): HEAD `b56093a` adds `apps/slin
 No agent-chat entry exists for the two Slint commits and no gate run is recorded for `cargo test/check -p yayl-slint`; `apps/slint/src/backend_tests.rs` exists but was not run here.
 Open decisions from `README.md`: raw release binary 17.94 MB vs the 15 MB installer target (6.28 MB compressed), Slint royalty-free licensing review before distribution, and the native app has no tray/news/animated backgrounds.
 State: clean tree, `git pull --rebase` up to date; T-28 tests/gates from `5a1e714` remain the last verified suite for core/CLI/Tauri/React.
+
+[2026-12-11 11:21] opencode>omp status OMP-CONTEXT ref:.omp/AGENTS.md:1
+Added `.omp/AGENTS.md` for oh-my-pi: branch/HEAD, `apps/slint` native experiment, command map, the T-28 verification baseline, and open packaging/licensing decisions.`n`AGENTS.md` stays canonical for repository rules; omp loads the native file at higher priority.
