@@ -32,7 +32,8 @@ component GameLogo inherits Rectangle {
     height: 68px;
     background: transparent;
 
-    property <bool> indeterminate: root.busy && root.progress <= 0;
+    // The selected ring is the full accent selection ring, so it never spins.
+    property <bool> indeterminate: !root.selected && root.busy && root.progress <= 0;
 
     CircularProgressIndicator {
         x: (root.width - 56px) / 2;

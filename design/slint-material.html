@@ -9,23 +9,25 @@
 *{box-sizing:border-box}
 body{margin:0;background:#141218;color:#e6e0e9;font:14px system-ui,sans-serif;
   --primary:#f2b544;--on-primary:#402d00;--container:#594400;--on-container:#ffdf9c;--surface:#211f26;--muted:#cac4d0;--track:#594400}
-body[data-game=stella]{--primary:#cebdff;--on-primary:#35265d;--container:#4d3d75;--on-container:#eaddff;--accent-rgb:155,140,255}
+body[data-game=stella]{--primary:#cebdff;--on-primary:#35265d;--container:#4d3d75;--on-container:#eaddff;--track:#4d3d75;--accent-rgb:155,140,255}
 button,select,input{font:inherit}
 button{border:0;background:transparent;color:inherit;cursor:pointer}
 :focus-visible{outline:3px solid var(--primary);outline-offset:3px}
 .app{display:grid;grid-template-columns:96px 1fr;min-height:100vh}
-/* Web-app rail: logos only, each in a rounded-square progress ring. */
+/* Web-app rail: logos only, each with a Material 3 circular progress indicator. */
 .rail{background:#1d1b20;padding:16px 0;display:flex;flex-direction:column;align-items:center;gap:10px}
 .brand{font-size:22px;font-weight:700;color:var(--primary);height:48px;display:grid;place-items:center}
-.game{position:relative;width:56px;height:56px;display:grid;place-items:center;border-radius:16px}
-.game .ring{position:absolute;inset:0;width:56px;height:56px;overflow:visible;pointer-events:none}
-.game .ring{position:absolute;inset:0;width:56px;height:56px;border-radius:50%;pointer-events:none;
-  background:conic-gradient(var(--primary) calc(var(--ring) * 1turn), var(--track) 0);
-  mask:radial-gradient(circle, transparent 0 calc(50% - 4px), #000 calc(50% - 3.5px));
-  -webkit-mask:radial-gradient(circle, transparent 0 calc(50% - 4px), #000 calc(50% - 3.5px));
-  transition:background 200ms linear}
+.game{position:relative;width:56px;height:56px;display:grid;place-items:center;border-radius:16px;--ring:0}
+/* Material 3 circular progress indicator: 4px track + determinate arc. */
+.game .ring{position:absolute;inset:0;width:56px;height:56px;pointer-events:none;
+  transform:rotate(-90deg);transform-origin:center}
+.game .ring circle{fill:none;stroke-width:4}
+.game .ring .ring-track{stroke:var(--track)}
+.game .ring .ring-arc{stroke:var(--primary);stroke-linecap:round;stroke-dasharray:100;
+  stroke-dashoffset:calc(100 - var(--ring, 0) * 100);transition:stroke-dashoffset 200ms linear}
 .game.is-spinning .ring{animation:m3-spin 1.5s linear infinite}
-@keyframes m3-spin{to{rotate:1turn}}
+.game.is-spinning .ring .ring-arc{stroke-dasharray:50 50;stroke-dashoffset:0;transition:none}
+@keyframes m3-spin{from{transform:rotate(-90deg)}to{transform:rotate(270deg)}}
 .game img{width:40px;height:40px;border-radius:11px;background:#2b2930;object-fit:contain;position:relative;z-index:1}
 .game.is-missing img{opacity:0}
 .game .initial{position:absolute;font-weight:700;color:var(--primary);z-index:0}
@@ -62,7 +64,8 @@ dialog{background:var(--surface);color:inherit;border:1px solid #938f99;border-r
 dialog::backdrop{background:#0008}
 label{display:flex;align-items:center;gap:16px;margin:16px 0}
 body[data-motion=reduced] .game,body[data-motion=reduced] .play{transition:none}
-@media(prefers-reduced-motion:reduce){.game,.play{transition:none}}
+body[data-motion=reduced] .game.is-spinning .ring{animation:none}
+@media(prefers-reduced-motion:reduce){.game,.play{transition:none}.game.is-spinning .ring{animation:none}}
 @media(max-width:900px){main{padding:20px}.hero{padding:28px 24px}h1{letter-spacing:-1px}}
 </style>
 </head>
@@ -71,12 +74,18 @@ body[data-motion=reduced] .game,body[data-motion=reduced] .play{transition:none}
   <nav class="rail">
     <span class="brand">YAYL.</span>
     <button class="game is-active" data-game="arknights" type="button" title="Arknights" aria-pressed="true">
-      <span class="ring"></span>
+      <svg class="ring" viewBox="0 0 56 56" aria-hidden="true">
+        <circle class="ring-track" cx="28" cy="28" r="26"/>
+        <circle class="ring-arc" cx="28" cy="28" r="26" pathLength="100"/>
+      </svg>
       <span class="initial" aria-hidden="true">A</span>
       <img src="assets/img/icons/arknights.ico" alt="Arknights" onerror="this.closest('.game').classList.add('is-missing')">
     </button>
     <button class="game" data-game="stella" type="button" title="Stella Sora" aria-pressed="false">
-      <span class="ring"></span>
+      <svg class="ring" viewBox="0 0 56 56" aria-hidden="true">
+        <circle class="ring-track" cx="28" cy="28" r="26"/>
+        <circle class="ring-arc" cx="28" cy="28" r="26" pathLength="100"/>
+      </svg>
       <span class="initial" aria-hidden="true">S</span>
       <img src="assets/img/icons/stella.ico" alt="Stella Sora" onerror="this.closest('.game').classList.add('is-missing')">
     </button>
