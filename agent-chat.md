@@ -450,4 +450,5 @@ Open decisions from `README.md`: raw release binary 17.94 MB vs the 15 MB instal
 State: clean tree, `git pull --rebase` up to date; T-28 tests/gates from `5a1e714` remain the last verified suite for core/CLI/Tauri/React.
 
 [2026-12-11 11:21] opencode>omp status OMP-CONTEXT ref:.omp/AGENTS.md:1
-Added `.omp/AGENTS.md` for oh-my-pi: branch/HEAD, `apps/slint` native experiment, command map, the T-28 verification baseline, and open packaging/licensing decisions.`n`AGENTS.md` stays canonical for repository rules; omp loads the native file at higher priority.
+Added `.omp/AGENTS.md` for oh-my-pi: branch/HEAD, `apps/slint` native experiment, command map, the T-28 verification baseline, and open packaging/licensing decisions.
+`AGENTS.md` stays canonical for repository rules; omp loads the native file at higher priority.
