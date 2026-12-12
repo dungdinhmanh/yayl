@@ -9,6 +9,8 @@ import {
     TextButton,
     TextField,
     Switch,
+    OutlinedCard,
+    PrimaryCard,
     LinearWavyProgressIndicator,
     CircularWavyProgressIndicator,
 } from "@material";
@@ -246,11 +248,9 @@ export component AppWindow inherits MaterialWindow {
             if !root.settings-open : VerticalLayout {
                 spacing: 20px;
 
-                Rectangle {
+                PrimaryCard {
                     min-height: 200px;
                     vertical-stretch: 1;
-                    background: MaterialPalette.primary-container;
-                    border-radius: 28px;
                     VerticalLayout {
                         padding: 32px;
                         spacing: 12px;
@@ -275,10 +275,8 @@ export component AppWindow inherits MaterialWindow {
                     }
                 }
 
-                Rectangle {
+                OutlinedCard {
                     min-height: 236px;
-                    background: MaterialPalette.surface-container;
-                    border-radius: 24px;
                     VerticalLayout {
                         padding: 24px;
                         spacing: 16px;
@@ -364,9 +362,7 @@ export component AppWindow inherits MaterialWindow {
                 }
             }
 
-            if root.settings-open : Rectangle {
-                background: MaterialPalette.surface-container;
-                border-radius: 24px;
+            if root.settings-open : OutlinedCard {
                 VerticalLayout {
                     padding: 32px;
                     spacing: 24px;
