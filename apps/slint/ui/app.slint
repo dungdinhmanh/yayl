@@ -1,13 +1,15 @@
-import { Palette, ComboBox, SpinBox, AboutSlint } from "std-widgets.slint";
+import { Palette } from "std-widgets.slint";
 import {
     MaterialWindow,
     MaterialPalette,
     MaterialAnimations,
+    DropDownMenu,
     FilledButton,
     TonalButton,
     OutlineButton,
     TextButton,
     TextField,
+    Slider,
     Switch,
     OutlinedCard,
     PrimaryCard,
@@ -111,6 +113,8 @@ export component AppWindow inherits MaterialWindow {
     in-out property <bool> diagnostics-open;
     in-out property <bool> reduced-motion;
     in-out property <int> concurrency: 10;
+    // The package Slider works in floats; keep the persisted setting an int.
+    property <float> concurrency-value: root.concurrency;
 
     in property <image> arknights-logo;
     in property <image> stella-logo;
@@ -142,6 +146,7 @@ export component AppWindow inherits MaterialWindow {
     init => { Palette.color-scheme = ColorScheme.dark; }
 
     changed game-index => { root.update-theme(); }
+    changed concurrency => { root.concurrency-value = root.concurrency; }
 
     function update-theme() {
         MaterialPalette.schemes.dark.primary = root.game-index == 0 ? #f2b544 : #cebdff;
@@ -229,7 +234,7 @@ export component AppWindow inherits MaterialWindow {
             spacing: 20px;
 
             HorizontalLayout {
-                height: 44px;
+                height: 56px;
                 spacing: 16px;
                 Text {
                     text: root.settings-open ? root.t("settings") : root.t("library");
@@ -238,7 +243,12 @@ export component AppWindow inherits MaterialWindow {
                     vertical-alignment: center;
                     horizontal-stretch: 1;
                 }
-                ComboBox { model: ["EN", "JP", "KR"]; current-index <=> root.region-index; }
+                DropDownMenu {
+                    width: 160px;
+                    label: root.t("region");
+                    items: [{ text: "EN" }, { text: "JP" }, { text: "KR" }];
+                    current_index <=> root.region-index;
+                }
                 TextButton {
                     text: root.language == "vi" ? "English" : "Tiếng Việt";
                     clicked => { root.language-changed(root.language == "vi" ? "en" : "vi"); }
@@ -382,18 +392,32 @@ export component AppWindow inherits MaterialWindow {
                         TonalButton { text: "Tiếng Việt"; clicked => { root.language-changed("vi"); } }
                         TonalButton { text: "English"; clicked => { root.language-changed("en"); } }
                     }
-                    HorizontalLayout {
-                        Text {
-                            text: root.t("concurrency");
-                            color: MaterialPalette.on-surface;
-                            vertical-alignment: center;
-                            horizontal-stretch: 1;
+                    VerticalLayout {
+                        spacing: 12px;
+                        HorizontalLayout {
+                            Text {
+                                text: root.t("concurrency");
+                                color: MaterialPalette.on-surface;
+                                vertical-alignment: center;
+                                horizontal-stretch: 1;
+                            }
+                            Text {
+                                text: round(root.concurrency-value);
+                                color: MaterialPalette.on-surface-variant;
+                                font-family: "Consolas";
+                                vertical-alignment: center;
+                            }
                         }
-                        SpinBox {
+                        Slider {
                             minimum: 1;
                             maximum: 32;
-                            value <=> root.concurrency;
-                            edited(value) => { root.concurrency-changed(value); }
+                            value <=> root.concurrency-value;
+                            value_changed(v) => {
+                                if round(v) != root.concurrency {
+                                    root.concurrency = round(v);
+                                    root.concurrency-changed(root.concurrency);
+                                }
+                            }
                         }
                     }
                     HorizontalLayout {
@@ -415,7 +439,6 @@ export component AppWindow inherits MaterialWindow {
                         clicked => { root.action("folder"); }
                     }
                     TextButton { text: root.t("close"); clicked => { root.settings-open = false; } }
-                    AboutSlint { }
                     Rectangle { vertical-stretch: 1; }
                 }
             }

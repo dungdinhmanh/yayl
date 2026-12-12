@@ -122,4 +122,16 @@ export component DropDownMenu {
     changed current_index => {
         root.update_text(root.current_index);
     }
+
+    changed items => {
+        // The initial binding order may set current_index before items, which
+        // leaves the field blank; refresh once the list arrives.
+        root.update_text(root.current_index);
+    }
+
+    init => {
+        // changed callbacks do not run during initialization for constant
+        // inputs, so seed the field from the selected item explicitly.
+        root.update_text(root.current_index);
+    }
 }

@@ -19,8 +19,10 @@ export component Switch {
 
     callback checked_state_changed(checked: bool);
 
-    min_width: MaterialStyleMetrics.size_52;
-    min_height: MaterialStyleMetrics.size_32;
+    // M3 switches are a fixed 52x32; without an explicit width the layout
+    // stretches the track across the whole row.
+    width: MaterialStyleMetrics.size_52;
+    height: MaterialStyleMetrics.size_32;
 
     accessible-enabled: root.enabled;
     accessible-checkable: true;

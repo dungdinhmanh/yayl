@@ -40,11 +40,18 @@ button{border:0;background:transparent;color:inherit;cursor:pointer}
 .game:hover{transform:scale(1.04)}
 .rail .settings{margin-top:auto;width:100%;min-height:44px;color:var(--muted)}
 main{padding:28px 40px;min-width:0}
-header{display:flex;align-items:center;justify-content:space-between;gap:16px;height:44px}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;height:56px}
+/* Material 3 filled text field used by the region menu: surface-container-highest, 4px top radius. */
+.field{position:relative;display:flex;flex-direction:column;justify-content:center;gap:2px;width:160px;height:56px;margin:0;
+  padding:8px 16px;background:var(--track);border-radius:4px 4px 0 0}
+.field-label{font-size:12px;color:var(--muted)}
+.field select{width:100%;padding:0;border:0;border-radius:0;background:transparent;color:inherit;appearance:none;cursor:pointer}
+.field::after{content:"";position:absolute;right:16px;top:26px;width:0;height:0;pointer-events:none;
+  border-left:5px solid transparent;border-right:5px solid transparent;border-top:6px solid var(--muted)}
 h1{font-size:clamp(32px,5vw,64px);font-weight:500;letter-spacing:-2px;margin:0}
 h2{font-size:22px;font-weight:500;margin:0}
 p{color:var(--muted);line-height:1.6}
-.title{font-size:20px;color:#f7f9fc}
+.title{font-size:20px;color:#f7f9fc;margin-right:auto}
 .secondary{border:1px solid #707b8d;border-radius:24px;padding:12px 22px;min-height:44px;color:var(--primary)}
 .secondary:hover{background:#ffffff10}
 .secondary:disabled{opacity:.38;cursor:default}
@@ -74,10 +81,21 @@ p{color:var(--muted);line-height:1.6}
 
 code{font-family:Consolas,monospace;overflow-wrap:anywhere;color:var(--muted);font-size:12px}
 footer{color:var(--muted);font-size:12px;margin-top:24px}
-select,input[type=number]{background:#17202f;color:#f7f9fc;border:1px solid #707b8d;border-radius:8px;padding:8px}
-dialog{background:var(--surface);color:inherit;border:1px solid #707b8d;border-radius:28px;padding:32px;max-width:90vw}
+select{background:#17202f;color:#f7f9fc;border:1px solid #707b8d;border-radius:8px;padding:8px}
+dialog{background:var(--surface);color:inherit;border:1px solid #707b8d;border-radius:28px;padding:32px;max-width:90vw;min-width:420px}
 dialog::backdrop{background:#0008}
 label{display:flex;align-items:center;gap:16px;margin:16px 0}
+/* Material 3 slider: 16px track, 4px x 44px thumb, primary active track. */
+.setting{display:grid;gap:12px;margin:24px 0}
+.setting-head{display:flex;justify-content:space-between;align-items:center;gap:16px}
+.setting-head output{font-family:Consolas,monospace;color:var(--muted)}
+#concurrency{-webkit-appearance:none;appearance:none;width:100%;height:20px;margin:0;background:transparent}
+#concurrency::-webkit-slider-runnable-track{height:16px;border-radius:8px;
+  background:linear-gradient(90deg,var(--primary) 0 var(--pct,29%),var(--track) var(--pct,29%) 100%)}
+#concurrency::-webkit-slider-thumb{-webkit-appearance:none;width:4px;height:44px;border-radius:2px;background:var(--primary);margin-top:-14px}
+#concurrency::-moz-range-track{height:16px;border-radius:8px;background:var(--track)}
+#concurrency::-moz-range-progress{height:16px;border-radius:8px;background:var(--primary)}
+#concurrency::-moz-range-thumb{width:4px;height:44px;border:0;border-radius:2px;background:var(--primary)}
 body[data-motion=reduced] .game,body[data-motion=reduced] .play{transition:none}
 body[data-motion=reduced] .game.is-spinning .ring,body[data-motion=reduced] .linear .wave-anim{animation:none}
 @media(prefers-reduced-motion:reduce){.game,.play{transition:none}.game.is-spinning .ring,.linear .wave-anim{animation:none}}
@@ -110,6 +128,9 @@ body[data-motion=reduced] .game.is-spinning .ring,body[data-motion=reduced] .lin
   <main>
     <header>
       <span class="title" data-copy="library"></span>
+      <label class="field"><span class="field-label" data-copy="region"></span>
+        <select id="region" aria-label="Region"><option>EN</option><option>JP</option><option>KR</option></select>
+      </label>
       <button class="secondary" id="language" type="button">English</button>
     </header>
 
@@ -153,7 +174,10 @@ body[data-motion=reduced] .game.is-spinning .ring,body[data-motion=reduced] .lin
 
 <dialog id="preferences">
   <h2 data-copy="settings"></h2>
-  <label><span data-copy="concurrency"></span><input type="number" min="1" max="32" value="10"></label>
+  <div class="setting">
+    <div class="setting-head"><span data-copy="concurrency"></span><output id="concurrency-value">10</output></div>
+    <input id="concurrency" type="range" min="1" max="32" value="10">
+  </div>
   <label><input id="motion" type="checkbox"><span data-copy="motion"></span></label>
   <button class="secondary" id="close" data-copy="close"></button>
 </dialog>
@@ -162,8 +186,8 @@ body[data-motion=reduced] .game.is-spinning .ring,body[data-motion=reduced] .lin
 (function () {
   "use strict";
   var lang = "vi", state = "install";
-  var copy = { vi: { library: "Thư viện trò chơi", intro: "Trò chơi của bạn. Một launcher gọn nhẹ.", settings: "Cài đặt", check: "Kiểm tra cập nhật", import: "Nhập trò chơi", verify: "Xác minh", repair: "Sửa chữa", preview: "Bản mẫu giao diện · không tải hay chạy trò chơi", state: "Trạng thái", concurrency: "Tải đồng thời", motion: "Giảm chuyển động", close: "Đóng", install: "Chưa cài đặt", ready: "Sẵn sàng chơi", update: "Có bản cập nhật", downloading: "Đang tải", paused: "Đã tạm dừng", verifying: "Đang xác minh", repairing: "Đang sửa chữa", running: "Trò chơi đang chạy", corrupted: "Cần sửa chữa", offline: "Không có kết nối", auth: "Lỗi xác thực", disk: "Không đủ dung lượng", play: "Chơi ngay", pause: "Tạm dừng", resume: "Tiếp tục", download: "Cài đặt", busy: "Đang xử lý…", message: "Chọn thư mục trò chơi hoặc cài đặt để bắt đầu." },
-    en: { library: "Game library", intro: "Your games. One lightweight launcher.", settings: "Settings", check: "Check for updates", import: "Import game", verify: "Verify files", repair: "Repair files", preview: "Interface prototype · does not download or launch games", state: "State", concurrency: "Concurrent downloads", motion: "Reduced motion", close: "Close", install: "Not installed", ready: "Ready to play", update: "Update available", downloading: "Downloading", paused: "Paused", verifying: "Verifying files", repairing: "Repairing files", running: "Game is running", corrupted: "Repair required", offline: "Offline", auth: "Authentication error", disk: "Not enough disk space", play: "Play now", pause: "Pause", resume: "Resume", download: "Install", busy: "Working…", message: "Choose an existing game folder or install to get started." } };
+  var copy = { vi: { library: "Thư viện trò chơi", intro: "Trò chơi của bạn. Một launcher gọn nhẹ.", settings: "Cài đặt", check: "Kiểm tra cập nhật", import: "Nhập trò chơi", verify: "Xác minh", repair: "Sửa chữa", preview: "Bản mẫu giao diện · không tải hay chạy trò chơi", state: "Trạng thái", region: "Máy chủ", concurrency: "Tải đồng thời", motion: "Giảm chuyển động", close: "Đóng", install: "Chưa cài đặt", ready: "Sẵn sàng chơi", update: "Có bản cập nhật", downloading: "Đang tải", paused: "Đã tạm dừng", verifying: "Đang xác minh", repairing: "Đang sửa chữa", running: "Trò chơi đang chạy", corrupted: "Cần sửa chữa", offline: "Không có kết nối", auth: "Lỗi xác thực", disk: "Không đủ dung lượng", play: "Chơi ngay", pause: "Tạm dừng", resume: "Tiếp tục", download: "Cài đặt", busy: "Đang xử lý…", message: "Chọn thư mục trò chơi hoặc cài đặt để bắt đầu." },
+    en: { library: "Game library", intro: "Your games. One lightweight launcher.", settings: "Settings", check: "Check for updates", import: "Import game", verify: "Verify files", repair: "Repair files", preview: "Interface prototype · does not download or launch games", state: "State", region: "Server", concurrency: "Concurrent downloads", motion: "Reduced motion", close: "Close", install: "Not installed", ready: "Ready to play", update: "Update available", downloading: "Downloading", paused: "Paused", verifying: "Verifying files", repairing: "Repairing files", running: "Game is running", corrupted: "Repair required", offline: "Offline", auth: "Authentication error", disk: "Not enough disk space", play: "Play now", pause: "Pause", resume: "Resume", download: "Install", busy: "Working…", message: "Choose an existing game folder or install to get started." } };
 
   var keys = ["install", "ready", "update", "downloading", "paused", "verifying", "repairing", "running", "corrupted", "offline", "auth", "disk"];
   var filling = ["downloading", "paused", "verifying", "repairing"];
@@ -337,6 +361,18 @@ body[data-motion=reduced] .game.is-spinning .ring,body[data-motion=reduced] .lin
     document.body.dataset.motion = event.target.checked ? "reduced" : "";
     syncRingMotion();
   };
+  var region = document.getElementById("region");
+  region.onchange = function () {
+    document.querySelector(".eyebrow").textContent = "YOSTAR · " + region.value;
+  };
+  var concurrency = document.getElementById("concurrency");
+  function syncConcurrency() {
+    var pct = (concurrency.value - concurrency.min) / (concurrency.max - concurrency.min) * 100;
+    concurrency.style.setProperty("--pct", pct + "%");
+    document.getElementById("concurrency-value").textContent = concurrency.value;
+  }
+  concurrency.oninput = syncConcurrency;
+  syncConcurrency();
   window.addEventListener("resize", render);
   render();
 })();

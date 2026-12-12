@@ -134,7 +134,9 @@ export component Slider {
     }
 
     pure function length_to_value(x: length, width: length) -> float {
-        x * (root.maximum - root.minimum) / width
+        // Offset by the minimum, otherwise the low end of the range is
+        // unreachable and the high end never gets selected.
+        root.minimum + x * (root.maximum - root.minimum) / width
     }
 
     function set_value(value: float) {
