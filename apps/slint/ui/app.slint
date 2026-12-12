@@ -13,6 +13,10 @@ import {
     Switch,
     OutlinedCard,
     PrimaryCard,
+    ListTile,
+    HorizontalDivider,
+    ScrollView,
+    StateLayerArea,
     LinearWavyProgressIndicator,
     CircularWavyProgressIndicator,
 } from "@material";
@@ -76,18 +80,15 @@ component GameLogo inherits Rectangle {
         }
     }
 
-    // M3 state layer instead of lowering the whole icon's opacity.
-    Rectangle {
+    // M3 state layer (hover, press, focus and ripple) from the package instead
+    // of lowering the whole icon's opacity.
+    StateLayerArea {
         x: (root.width - 56px) / 2;
         y: 6px;
         width: 56px;
         height: 56px;
-        border-radius: 16px;
-        background: MaterialPalette.on-surface.with_alpha(8%);
-        visible: touch.has-hover;
-    }
-
-    touch := TouchArea {
+        border_radius: 16px;
+        color: MaterialPalette.on-surface;
         accessible-role: button;
         accessible-label: root.name;
         accessible-checkable: true;
@@ -373,34 +374,25 @@ export component AppWindow inherits MaterialWindow {
             }
 
             if root.settings-open : OutlinedCard {
-                VerticalLayout {
-                    padding: 32px;
-                    spacing: 24px;
-                    alignment: start;
-                    Text {
-                        text: root.t("settings");
-                        color: MaterialPalette.on-surface;
-                        font-size: 28px;
-                    }
-                    HorizontalLayout {
-                        Text {
-                            text: root.t("language");
-                            color: MaterialPalette.on-surface;
-                            vertical-alignment: center;
-                            horizontal-stretch: 1;
-                        }
-                        TonalButton { text: "Tiếng Việt"; clicked => { root.language-changed("vi"); } }
-                        TonalButton { text: "English"; clicked => { root.language-changed("en"); } }
-                    }
+                // Rows are package ListTiles; the ScrollView keeps the panel
+                // usable when translations or a smaller window make it taller.
+                vertical-stretch: 1;
+                ScrollView {
                     VerticalLayout {
-                        spacing: 12px;
-                        HorizontalLayout {
-                            Text {
-                                text: root.t("concurrency");
-                                color: MaterialPalette.on-surface;
-                                vertical-alignment: center;
-                                horizontal-stretch: 1;
+                        width: parent.width;
+                        padding: 8px;
+                        spacing: 0;
+                        ListTile {
+                            text: root.t("language");
+                            HorizontalLayout {
+                                spacing: 8px;
+                                TonalButton { text: "Tiếng Việt"; clicked => { root.language-changed("vi"); } }
+                                TonalButton { text: "English"; clicked => { root.language-changed("en"); } }
                             }
+                        }
+                        HorizontalDivider { }
+                        ListTile {
+                            text: root.t("concurrency");
                             Text {
                                 text: round(root.concurrency-value);
                                 color: MaterialPalette.on-surface-variant;
@@ -408,38 +400,53 @@ export component AppWindow inherits MaterialWindow {
                                 vertical-alignment: center;
                             }
                         }
-                        Slider {
-                            minimum: 1;
-                            maximum: 32;
-                            value <=> root.concurrency-value;
-                            value_changed(v) => {
-                                if round(v) != root.concurrency {
-                                    root.concurrency = round(v);
-                                    root.concurrency-changed(root.concurrency);
+                        VerticalLayout {
+                            padding-left: 16px;
+                            padding-right: 24px;
+                            padding-bottom: 12px;
+                            Slider {
+                                minimum: 1;
+                                maximum: 32;
+                                value <=> root.concurrency-value;
+                                value_changed(v) => {
+                                    if round(v) != root.concurrency {
+                                        root.concurrency = round(v);
+                                        root.concurrency-changed(root.concurrency);
+                                    }
                                 }
                             }
                         }
-                    }
-                    HorizontalLayout {
-                        Text {
+                        HorizontalDivider { }
+                        ListTile {
                             text: root.t("motion");
-                            color: MaterialPalette.on-surface;
-                            vertical-alignment: center;
-                            horizontal-stretch: 1;
+                            Switch {
+                                checked <=> root.reduced-motion;
+                                checked-state-changed(value) => { root.motion-changed(value); }
+                            }
                         }
-                        Switch {
-                            checked <=> root.reduced-motion;
-                            checked-state-changed(value) => { root.motion-changed(value); }
+                        HorizontalDivider { }
+                        VerticalLayout {
+                            padding-left: 16px;
+                            padding-right: 24px;
+                            padding-top: 8px;
+                            padding-bottom: 8px;
+                            spacing: 12px;
+                            TextField { label: root.t("path"); text: root.game-path; read-only: true; }
+                            OutlineButton {
+                                text: root.t("choose");
+                                enabled: !root.busy;
+                                clicked => { root.action("folder"); }
+                            }
+                        }
+                        HorizontalDivider { }
+                        HorizontalLayout {
+                            alignment: start;
+                            padding-left: 16px;
+                            padding-top: 4px;
+                            padding-bottom: 4px;
+                            TextButton { text: root.t("close"); clicked => { root.settings-open = false; } }
                         }
                     }
-                    TextField { label: root.t("path"); text: root.game-path; read-only: true; }
-                    OutlineButton {
-                        text: root.t("choose");
-                        enabled: !root.busy;
-                        clicked => { root.action("folder"); }
-                    }
-                    TextButton { text: root.t("close"); clicked => { root.settings-open = false; } }
-                    Rectangle { vertical-stretch: 1; }
                 }
             }
 
