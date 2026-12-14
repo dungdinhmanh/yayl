@@ -271,10 +271,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     );
     #[cfg(feature = "smoke")]
     let smoke_timer = slint::Timer::default();
+    // Second, deliberate capture used to prove the paused wave still moves.
+    #[cfg(feature = "smoke")]
+    let motion_timer = Rc::new(slint::Timer::default());
     #[cfg(feature = "smoke")]
     if smoke {
         let weak = ui.as_weak();
         let step = Rc::new(RefCell::new(0usize));
+        // Holds the scenario still while the paused-wave capture runs, so the
+        // two frames differ only by the wave phase.
+        let frozen = Rc::new(std::cell::Cell::new(false));
         smoke_timer.start(
             slint::TimerMode::Repeated,
             Duration::from_millis(400),
@@ -282,6 +288,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 let Some(ui) = weak.upgrade() else {
                     return;
                 };
+                if frozen.get() {
+                    return;
+                }
                 let mut step = step.borrow_mut();
                 let states = [
                     Status::NotInstalled,
@@ -331,7 +340,71 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         detail: None,
                     },
                 );
-                match ui.window().take_snapshot() {
+                let frame = ui.window().take_snapshot();
+                // The paused step changes nothing else on screen, so any pixel
+                // that differs 250 ms later belongs to the moving wave.
+                if *step == 5 {
+                    if let Ok(first) = &frame {
+                        frozen.set(true);
+                        let first = first.clone();
+                        let weak = ui.as_weak();
+                        let dir = data.clone();
+                        let frozen = frozen.clone();
+                        motion_timer.start(
+                            slint::TimerMode::SingleShot,
+                            Duration::from_millis(250),
+                            move || {
+                                if let Some(ui) = weak.upgrade() {
+                                    match ui.window().take_snapshot() {
+                                        Ok(second) => {
+                                            let (mut min_x, mut min_y) = (u32::MAX, u32::MAX);
+                                            let (mut max_x, mut max_y) = (0u32, 0u32);
+                                            let mut changed = 0usize;
+                                            for (index, (before, after)) in first
+                                                .as_bytes()
+                                                .chunks_exact(4)
+                                                .zip(second.as_bytes().chunks_exact(4))
+                                                .enumerate()
+                                            {
+                                                if before == after {
+                                                    continue;
+                                                }
+                                                changed += 1;
+                                                let x = (index as u32) % first.width();
+                                                let y = (index as u32) / first.width();
+                                                min_x = min_x.min(x);
+                                                min_y = min_y.min(y);
+                                                max_x = max_x.max(x);
+                                                max_y = max_y.max(y);
+                                            }
+                                            let saved = std::fs::create_dir_all(&dir).and_then(|()| {
+                                                image::save_buffer(
+                                                    dir.join("native-05-later.png"),
+                                                    second.as_bytes(),
+                                                    second.width(),
+                                                    second.height(),
+                                                    image::ColorType::Rgba8,
+                                                )
+                                                .map_err(std::io::Error::other)
+                                            });
+                                            if let Err(e) = saved {
+                                                eprintln!("snapshot failed: {e}");
+                                            }
+                                            println!(
+                                                "Paused wave motion: {changed} pixels changed after 250 ms in ({min_x},{min_y})-({max_x},{max_y})"
+                                            );
+                                        }
+                                        Err(_) => {
+                                            println!("Paused wave motion: second snapshot unavailable")
+                                        }
+                                    }
+                                }
+                                frozen.set(false);
+                            },
+                        );
+                    }
+                }
+                match frame {
                     Ok(buffer) => {
                         let saved = std::fs::create_dir_all(&data).and_then(|()| {
                             image::save_buffer(

@@ -189,8 +189,19 @@ export component LinearWavyProgressIndicator {
     // actual wavelength is the track width divided by that integer.
     property <int> waves: max(1, round(root.width / root.preferred-wavelength));
     property <length> wavelength: root.width / root.waves;
+    property <float> animated-seconds: 0;
+    // `animation-tick()` only advances when another property change repaints
+    // the window, which froze the wave as soon as a transfer paused. A timer
+    // moves the phase one wavelength per second on its own, matching Compose's
+    // default waveSpeed. Wrapping at 60s keeps both the 1s wave and the 1.5s
+    // spin continuous, because 60 is a multiple of each period.
     property <float> cycle:
-        MaterialAnimations.reduced-motion ? 0 : mod(animation-tick() / 1s, 1);
+        MaterialAnimations.reduced-motion ? 0 : mod(root.animated-seconds, 1);
+    Timer {
+        interval: 16ms;
+        running: root.visible && !MaterialAnimations.reduced-motion;
+        triggered => { root.animated-seconds = mod(root.animated-seconds + 0.016, 60); }
+    }
     property <length> phase: root.cycle * root.wavelength;
     property <float> ratio: root.indeterminate ? 1 : clamp(root.progress, 0, 1);
     property <length> active-width: root.width * root.ratio;
@@ -289,13 +300,22 @@ export component CircularWavyProgressIndicator {
             ? (root.gap / 1px) / root.center-radius * 180deg / 3.141592653589793
             : 0deg;
 
+    property <float> animated-seconds: 0;
+    // Same reason as the linear indicator: a timer keeps the wave moving when
+    // nothing else repaints the window. A 360deg phase shift equals one
+    // wavelength because the sine is sampled `waves` times per turn.
+    Timer {
+        interval: 16ms;
+        running: root.visible && !MaterialAnimations.reduced-motion;
+        triggered => { root.animated-seconds = mod(root.animated-seconds + 0.016, 60); }
+    }
     property <angle> wave-shift:
         root.indeterminate || MaterialAnimations.reduced-motion
             ? 0deg
-            : mod(animation-tick() / 1s, 1) * 360deg;
+            : mod(root.animated-seconds, 1) * 360deg;
     property <angle> spin:
         root.indeterminate && !MaterialAnimations.reduced-motion
-            ? mod(animation-tick() / 1.5s, 1) * 360deg
+            ? mod(root.animated-seconds / 1.5, 1) * 360deg
             : 0deg;
 
     // The track is a flat ring that stops on both sides of the active arc.
