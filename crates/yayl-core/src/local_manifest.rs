@@ -278,6 +278,35 @@ mod tests {
     }
 
     #[test]
+    fn loads_a_local_manifest_with_duplicate_path_spellings() {
+        let name = "Arknights_EN";
+        let version = "043.0.0";
+        let basis = "/Arknights_EN-043.0.0-game";
+        let entry = |path: &str| {
+            let hash = "7513237676524996302".to_owned();
+            let size = "675304".to_owned();
+            let vc = object_hash(&[path.to_owned(), hash.clone(), size.clone()]);
+            LocalManifestFile {
+                path: path.to_owned(),
+                hash,
+                size,
+                vc,
+            }
+        };
+        let local = LocalManifest {
+            name: name.to_owned(),
+            version: version.to_owned(),
+            basis: basis.to_owned(),
+            vc: object_hash(&[name.to_owned(), version.to_owned(), basis.to_owned()]),
+            files: vec![entry("//Arknights.exe"), entry("/Arknights.exe")],
+            invalid_files: Vec::new(),
+        };
+        let manifest = local.validate().unwrap().to_manifest().unwrap();
+        assert_eq!(manifest.files.len(), 1);
+        assert_eq!(manifest.files[0].relative, PathBuf::from("Arknights.exe"));
+    }
+
+    #[test]
     fn rejects_tampered_info_hash() {
         let manifest = Manifest::parse(REMOTE).unwrap();
         let mut local = LocalManifest::from_manifest("Arknights_EN", "042.0.0", "basis", &manifest);

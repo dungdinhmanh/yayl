@@ -4,7 +4,7 @@ use crate::crc64;
 use crate::error::{Error, Result};
 use crate::path::{normalize_manifest_path, path_key};
 use serde::{Deserialize, Serialize};
-use std::collections::HashSet;
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -62,7 +62,7 @@ impl Manifest {
         }
 
         let mut files = Vec::with_capacity(raw.file.len());
-        let mut seen = HashSet::with_capacity(raw.file.len());
+        let mut seen: HashMap<String, (u64, u64)> = HashMap::with_capacity(raw.file.len());
         let mut total = 0u64;
 
         for (index, item) in raw.file.into_iter().enumerate() {
@@ -70,17 +70,27 @@ impl Manifest {
                 Error::manifest(format!("file #{index} ({}): {}", item.path, error.message))
             })?;
 
-            let key = path_key(&relative);
-            if !seen.insert(key.clone()) {
-                return Err(Error::manifest(format!("duplicate manifest path: {key}")));
-            }
-
             let size = item.size.trim().parse::<u64>().map_err(|_| {
                 Error::manifest(format!("file #{index} has an invalid size: {}", item.size))
             })?;
             let crc64 = item.hash.trim().parse::<u64>().map_err(|_| {
                 Error::manifest(format!("file #{index} has an invalid hash: {}", item.hash))
             })?;
+
+            let key = path_key(&relative);
+            if let Some(&(seen_size, seen_crc64)) = seen.get(&key) {
+                // Live manifests can list the same file twice under different
+                // leading-slash spellings (`//x` and `/x`). Keep one entry when
+                // size and hash agree; reject genuine conflicts.
+                if seen_size == size && seen_crc64 == crc64 {
+                    continue;
+                }
+                return Err(Error::manifest(format!(
+                    "conflicting duplicate manifest path: {key}"
+                )));
+            }
+            seen.insert(key, (size, crc64));
+
             total = total.checked_add(size).ok_or_else(|| {
                 Error::manifest(format!("manifest total size overflows at file #{index}"))
             })?;
@@ -281,16 +291,41 @@ mod tests {
 
     #[test]
     fn rejects_duplicates_and_traversal() {
-        let duplicate = r#"{"source":"","file":[
-          {"path":"/a","hash":"1","size":"1"},
-          {"path":"/a","hash":"2","size":"2"}
-        ]}"#;
-        assert!(Manifest::parse(duplicate).is_err());
+        for (path_a, hash_a, size_a, path_b, hash_b, size_b) in [
+            ("/a", "1", "1", "/a", "2", "2"),
+            ("/a", "1", "1", "//a", "1", "2"),
+            ("/a", "1", "1", "//a", "2", "1"),
+        ] {
+            let duplicate = format!(
+                r#"{{"source":"","file":[
+                  {{"path":"{path_a}","hash":"{hash_a}","size":"{size_a}"}},
+                  {{"path":"{path_b}","hash":"{hash_b}","size":"{size_b}"}}
+                ]}}"#
+            );
+            assert!(Manifest::parse(&duplicate).is_err());
+        }
 
         let traversal = r#"{"source":"","file":[
           {"path":"/../evil","hash":"1","size":"1"}
         ]}"#;
         assert!(Manifest::parse(traversal).is_err());
+    }
+
+    #[test]
+    fn collapses_identical_duplicate_paths() {
+        // Shape seen in the live Arknights EN 043.0.0 manifest: `//x` and
+        // `/x` with the same hash and size. Keep one entry and count it once.
+        let duplicate = r#"{"source":"/Arknights_EN-043.0.0-game","file":[
+          {"path":"//Arknights.exe","hash":"7513237676524996302","size":"675304"},
+          {"path":"/Arknights.exe","hash":"7513237676524996302","size":"675304"},
+          {"path":"/a/b.txt","hash":"0","size":"0"}
+        ]}"#;
+        let manifest = Manifest::parse(duplicate).unwrap();
+        assert_eq!(manifest.files.len(), 2);
+        assert_eq!(manifest.total_bytes(), 675_304);
+        assert_eq!(manifest.files[0].relative, PathBuf::from("Arknights.exe"));
+        assert_eq!(manifest.files[0].original_path, "//Arknights.exe");
+        assert_eq!(manifest.files[1].relative, PathBuf::from("a/b.txt"));
     }
 
     #[test]

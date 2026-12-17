@@ -89,10 +89,10 @@ Cột **Owner** và **Trạng thái** để trống cho người nhận việc.
 
 ### T-29 Manifest EN 043 trùng path sau chuẩn hóa
 
-- **File:** `crates/yayl-core/src/manifest.rs:73-76`, test `:283-288`
+- **File:** `crates/yayl-core/src/manifest.rs:80-92`, test `:292-329`; `crates/yayl-core/src/local_manifest.rs:280-307`
 - **Việc:** manifest Arknights EN `043.0.0` của server có 4609 entry nhưng chỉ 3172 path sau khi bỏ dấu `/` đầu; 1437 path xuất hiện hai lần dạng `//x` và `/x`, cùng `hash` và `size`. `Manifest::from_raw` đang từ chối mọi path trùng sau chuẩn hóa nên YAYL không parse/plan được bản 043. Gộp entry trùng khi cùng `hash`+`size`, chỉ báo lỗi khi trùng mà mâu thuẫn; cập nhật test `rejects_duplicates_and_traversal` (trùng khác hash/size vẫn lỗi) và thêm test hồi quy theo dữ liệu 043 thật.
 - **Xong khi:** manifest 043 thật parse được và plan 042→043 ra 1312 file tải (1112 đổi + 200 thêm) + 1860 giữ nguyên + 150 xoá; test cũ được cập nhật. **Cần được duyệt trước khi sửa code.**
-- **Trạng thái:** chưa sửa (chờ duyệt), ghi nhận 2026-12-17. API trả `game_lowest_version = game_latest_version = 043.0.0`; YAYL chặn launch bản 042 vì dưới minimum; chi tiết và nguồn ở `docs/launcher-reference.md`.
+- **Trạng thái:** code xong 2026-12-17. `Manifest::from_raw` gộp entry trùng cùng `path_key` + `hash` + `size` (giữ `original_path` đầu tiên, cộng size một lần) và trả lỗi `conflicting duplicate manifest path: <key>` khi lệch; `rejects_duplicates_and_traversal` kiểm cả khác hash+size, khác size và khác hash; test mới phủ `//Arknights.exe` + `/Arknights.exe` và local manifest (`local_manifest.rs:280-307`). Kiểm tra dữ liệu thật bằng `yayl-cli`: manifest 043 parse ra `files: 3172`, `bytes: 3879295689` (`3.61 GB`); `diff --game arknights` với bản cài 043 hiện tại báo `up to date` (3172 unchanged). Không chạy lại được plan 042→043 vì launcher official đã cập nhật lên 043 và không còn manifest 042 cục bộ. Gates: `cargo fmt --all -- --check` pass; `cargo test --workspace -j 2` 199 pass (157 core, 32 desktop, 10 cli); `cargo clippy --workspace --all-targets -j 2 -- -D warnings` pass; bun gates pass. Chi tiết và nguồn ở `docs/launcher-reference.md`.
 
 ---
 
