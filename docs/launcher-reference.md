@@ -387,6 +387,10 @@ Observed in `A9_extracted/out/main/index-8b10f6cc.js:18902-18918`:
 
 The Stella Sora EN 1.6.0 launcher writes a compact config with only `tag`, `name`, and `version` (`out/main/index-5140da1c.js:18874-18883`). Older launchers and YAYL also write `params` and `gameUninstallScript`. Both shapes are self-consistent because `vc` hashes every value in the file, so readers must accept either set of fields. YAYL's reader picks the hash that matches the fields present, so adding `params` to a compact config invalidates it.
 
+### Duplicate path spellings in live manifests
+
+The live Arknights EN `043.0.0` manifest (`/zip_online_config_json/043.0.00B7SxN2S.json` on `launcher-pkg-ark-en.yo-star.com`, fetched 2026-12-17) has 4609 `file` entries but 3172 distinct paths after dropping leading slashes. 1437 paths appear exactly twice, once as `//<path>` and once as `/<path>`, with identical `hash` and `size` (server entries carry no `vc`). The official 1.8.1 launcher tolerates them: `path.join` resolves both spellings to the same on-disk file for `.tmp` downloads, CRC-64 checks and renames. YAYL's `Manifest::from_raw` rejects any duplicate normalized path (`crates/yayl-core/src/manifest.rs:73-76`, asserted at `:283-288`), so it cannot parse or plan the 043 update. Fix conditions are tracked in `TODO.md` T-29.
+
 ## Launch behavior (Stella Sora EN 1.6.0)
 
 Observed in `out/main/index.js:19616-19681`:
@@ -416,6 +420,15 @@ Observed behavior worth preserving:
 - CRC verification after download; only then commit the final file.
 - Manifest/config written after the file set is complete.
 - Cancellation preserves partial files for resume unless the user explicitly clears them.
+
+### Update commit and verification sequence (Arknights EN 1.8.1)
+
+Observed in `A9_extracted/out/main/index-8b10f6cc.js:18919-19095` and during a live 042.0.0 -> 043.0.0 update on 2026-12-17:
+
+- The worker downloads changed and added files to `<file>.tmp` (HTTP Range resumes from the existing `.tmp` length) and verifies each file's CRC-64 before keeping it; failed files are retried up to 10 times across main and backup hosts. `start` and `download-progress` messages make the main process switch the window to the `download` view (`A9_extracted/out/main/index.js:20076-20103`).
+- At 100% the worker writes `manifest.json.tmp` and `game-launcher-config.json.tmp` (with the new version), deletes files removed by the new manifest, and runs a CRC-64 check over every manifest entry: downloaded entries at their `.tmp` path, unchanged entries in place (`check-file` progress). This pass only reads. Entries that fail are downloaded again, up to 3 rounds.
+- After the check passes, verified `.tmp` files are renamed to their final paths, then `manifest.json.tmp` and `game-launcher-config.json.tmp` are renamed into place, and `done` switches the view to `control`.
+- On the live update the `.tmp` manifest and config appeared at 19:05:59 together with 2310 `.tmp` files; the read-only verification pass ran for about 7 minutes; the commit finished around 19:13 with the manifest and config at `043.0.0` and no `.tmp` files left. Until that final rename the old `manifest.json` and `game-launcher-config.json` stay untouched, and a restart resumes from the `download-task` entry in LocalStorage.
 
 Download URL composition (`A9_extracted/out/main/index-8b10f6cc.js:18669-18683`):
 
@@ -498,6 +511,22 @@ Do not remove registry keys for Arknights unless observed and documented.
 - Download screen replaces the home content during an active download.
 - Settings cover install path, proxy, and basic launcher behavior.
 - The official shell is Electron; YAYL replaces it with Tauri.
+
+### Update and repair button gating
+
+Observed in `A9_extracted/out/renderer/assets/main-367052a6.js`:
+
+- Settings `Update Game` is enabled only when `haveGame && needUpdate` (`:8793`). `haveGame` comes from `handle-check-game` on the saved `downloadPath` (`:8738`); the main process requires the folder basename to be `Arknights_EN` and reads `version`, `name`, `params` from `game-launcher-config.json` (`A9_extracted/out/main/index.js:19976-19984`). `needUpdate` is `versionCompare(clientState.gameVersion, game_latest_version) === -1` (`:8744`).
+- Opening Settings while `viewState` is `download` or `progress` sets `needUpdate=false`, `newVersion=""`, `haveGame=false` and returns early (`settingsInit`, `:8732-8737`), so `Update Game` (`:8793`) and `Game Repair` (`:8901`) are deliberately disabled during an active update; the version row then shows only `clientState.gameVersion` without `(Latest Version: ...)` (`:8789`).
+- Startup and the Start button gate on `game_lowest_version` instead: an install below the minimum gets the `message.need-update` dialog (`:8260-8263`, `GameControl-b6ea8740.js` `handleGameStart`), while the Settings button compares against `game_latest_version`.
+
+### Reinstall of the same launcher build (1.8.1)
+
+On 2026-12-17 the Arknights EN shell was reinstalled from `Arknights_EN_Gamelauncher-1.8.1-setup.exe`, and the installed files (copied to `game-extracted/A9_current`) were compared with `A9_extracted`.
+
+- `resources/app.asar` extracts to the same 5437 files with identical SHA-256; `package.json` is `1.8.1`; the exe reports FileVersion `1.8.1.86`; top-level Electron files carry the 2026-08-04 10:25 installer timestamps.
+- `main.log` and the electron-updater feed report `1.8.1` as current and latest both before and after the reinstall (`update-not-available`), and the installer matches `launcher-versions.lock.json` (size 179211112 and sha512).
+- The 042.0.0 -> 043.0.0 update completed only after the reinstall, without clearing the launcher's userData (LocalStorage still holds older 041.2.0 `download-task` records). `main.log` does not log download steps or failures, and the previous install was overwritten before it could be diffed, so what differed in the old install is not recoverable from logs.
 
 ## Open questions
 

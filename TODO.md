@@ -87,6 +87,13 @@ Cột **Owner** và **Trạng thái** để trống cho người nhận việc.
 - **Xong khi:** lỗi tải/verify để lại log đọc được; đã rà log không lộ dữ liệu nhạy cảm.
 - **Trạng thái:** code xong 2026-11-23. `tauri-plugin-log` 2.10.x chỉ target `LogDir` (`yayl*.log`, ~5 MiB xoay vòng), level Info; log lỗi download/verify/repair theo `code` + `detail`, không log header/token/salt. `cargo check/clippy/test -p yayl-desktop` qua; **chưa mở app để đọc file log thật**.
 
+### T-29 Manifest EN 043 trùng path sau chuẩn hóa
+
+- **File:** `crates/yayl-core/src/manifest.rs:73-76`, test `:283-288`
+- **Việc:** manifest Arknights EN `043.0.0` của server có 4609 entry nhưng chỉ 3172 path sau khi bỏ dấu `/` đầu; 1437 path xuất hiện hai lần dạng `//x` và `/x`, cùng `hash` và `size`. `Manifest::from_raw` đang từ chối mọi path trùng sau chuẩn hóa nên YAYL không parse/plan được bản 043. Gộp entry trùng khi cùng `hash`+`size`, chỉ báo lỗi khi trùng mà mâu thuẫn; cập nhật test `rejects_duplicates_and_traversal` (trùng khác hash/size vẫn lỗi) và thêm test hồi quy theo dữ liệu 043 thật.
+- **Xong khi:** manifest 043 thật parse được và plan 042→043 ra 1312 file tải (1112 đổi + 200 thêm) + 1860 giữ nguyên + 150 xoá; test cũ được cập nhật. **Cần được duyệt trước khi sửa code.**
+- **Trạng thái:** chưa sửa (chờ duyệt), ghi nhận 2026-12-17. API trả `game_lowest_version = game_latest_version = 043.0.0`; YAYL chặn launch bản 042 vì dưới minimum; chi tiết và nguồn ở `docs/launcher-reference.md`.
+
 ---
 
 ## P2. Bảo trì
